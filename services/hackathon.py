@@ -31,9 +31,19 @@ HACKATHON_1_GUIDELINES_TEXT = (
     "• Share your Giftcard link with friends, classmates &amp; groups.\n"
     "• Tell them: <i>\"Open my Giftcard, tap the Baylight Bot link, click <b>Enter Someone's Hackathon ID</b>, and submit my ID!\"</i>\n\n"
     "⚖️ <b>4. Rules &amp; Judging:</b>\n"
-    "• <b>To Participate:</b> You must be an active Community Member in <b>Your Network</b>.\n"
+    "• <b>To Participate:</b> Any registered Baylight member can participate (individual or community!).\n"
     "• <b>To Enter an ID:</b> Anyone on Telegram can enter 1 ID (no registration needed).\n"
-    "• <b>Winners Decided:</b> <b>January 10, 2027</b> (Top Communities &amp; Top Individual Connectors)."
+    "• <b>Key Dates:</b> Jan 5 Official Announcement Meeting • Winners Decided: <b>January 10, 2027</b>.\n\n"
+    "🏆 <b>5. In-Depth: Why Join &amp; What Hackathon 1, 2 &amp; 27 Provide:</b>\n"
+    "• <b>Hackathon 1 (LIVE):</b> Top Communities win Bounty Prize Pools, Sponsored Campus Events &amp; Startup Incubation; Top Individuals (1st, Top 10, Top 100, Top 1,000) win Bounties, Certificates, Badges &amp; <b>Priority Access to Paid Tech Roles</b>.\n"
+    "• <b>Hackathon 2 — Crypto Edition (/hakathon2):</b> Nominate creators, form crypto teams (even 30+ member mini-networks in 30 days qualify) &amp; earn project coin/token rewards and team bounties.\n"
+    "• <b>Hackathon 27 — Live Build (/hakathon27):</b> Build &amp; launch your <b>own coin/token</b> with <b>zero upfront fee</b> — full dev/design team, blockchain deployment, community coin rewards &amp; marketing support.\n"
+    "• <b>Open Marketing Team (H1 Priority):</b> Post approved content &amp; earn! Min followers: Instagram <b>50+</b>, Facebook <b>100+</b>, X <b>50+</b> (higher reach = higher rewards!).\n\n"
+    "🤖 <b>6. Copy &amp; Paste This Prompt Into Any AI to Build Your Site:</b>\n"
+    "<pre>Build a responsive single-file Christmas &amp; New Year Giftcard website (HTML/CSS/JS) for Baylight Decentralised Network. "
+    "Include festive animations, a warm holiday greeting, a clear section displaying my Unique Event ID [BL-EVT-XXXX], "
+    "a prominent button linking to https://t.me/DecentralisedCommunity_Bot?start=hakathon1, and a short guide explaining how "
+    "Baylight Hackathons 1, 2 (Crypto) &amp; 27 (Live Build &amp; Coin Launch) give students paid roles, bounties, and project support.</pre>"
 )
 
 HACKATHON_REWARDS_TEXT = (
