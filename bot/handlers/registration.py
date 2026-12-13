@@ -233,7 +233,7 @@ async def cb_non_college_grad_year(callback: CallbackQuery, state: FSMContext) -
         await state.set_state(RegistrationStates.referral_code)
         kb = InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="No Referral Code (Continue)", callback_data="reg:skip_ref")],
+                [InlineKeyboardButton(text="No Referral Code (Skip)", callback_data="reg:skip_ref")],
                 [InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")],
             ]
         )
@@ -426,7 +426,7 @@ async def cb_reg_college_picked(callback: CallbackQuery, state: FSMContext) -> N
         await state.set_state(RegistrationStates.referral_code)
         kb = InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="No Referral Code (Continue)", callback_data="reg:skip_ref")],
+                [InlineKeyboardButton(text="No Referral Code (Skip)", callback_data="reg:skip_ref")],
                 [InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")],
             ]
         )
@@ -469,7 +469,7 @@ async def msg_reg_college_manual(message: Message, state: FSMContext) -> None:
         await state.set_state(RegistrationStates.referral_code)
         kb = InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="No Referral Code (Continue)", callback_data="reg:skip_ref")],
+                [InlineKeyboardButton(text="No Referral Code (Skip)", callback_data="reg:skip_ref")],
                 [InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")],
             ]
         )
