@@ -54,9 +54,13 @@ HACKATHON_REWARDS_TEXT = (
     "🌟 <b>Top 1,000 Builders:</b> Contributor Digital Credential, Early Micro-Bounties &amp; Hiring Drops\n\n"
     "⚡ <b>PRIORITY FOR HACKATHON 2 (CRYPTO) &amp; HACKATHON 27 (LIVE BUILD):</b>\n"
     "• Hackathon 1 participants &amp; top connectors get <b>priority eligibility</b> for <b>Hackathon 2 (Crypto Edition)</b>, "
-    "<b>Hackathon 27 Live Building (/hakathon27)</b>, Baylight's paid <b>Marketing Team</b>, and full team/token launch support!\n\n"
+    "<b>Hackathon 27 Live Building (/hakathon27)</b>, Baylight's <b>Marketing Team (Free First, Earn First — Verified Marketing Rewards on Approved Tasks!)</b>, and full team/token launch support!\n\n"
+    "📢 <b>OPEN MARKETING TEAM — JUST POST &amp; EARN (H1 PARTICIPANT PRIORITY!):</b>\n"
+    "• Join to promote approved projects &amp; earn! Higher reach = higher rewards!\n"
+    "• <b>Minimum Followers (Small Rewards):</b> Instagram <b>50+</b> • Facebook <b>100+</b> • X (x.com) <b>50+</b>\n"
+    "• <b>Communities, YouTube &amp; more:</b> Updating soon!\n\n"
     "📅 <b>Key Dates:</b> Jan 5 Official Announcement Meeting • Jan 10 Hackathon 1 Winners Announced.\n"
-    "<i>Subject to verification, eligibility &amp; official terms. No guaranteed earnings or token appreciation promised.</i>"
+    "<i>Subject to verification, eligibility &amp; official terms. No token appreciation promised.</i>"
 )
 
 HACKATHON_2_TEXT = (
