@@ -16,7 +16,7 @@ concurrency:
 jobs:
   run-bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Set up Python 3.12

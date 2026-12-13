@@ -31,6 +31,7 @@ DB_PATH = ROOT_DIR / "decentralised_network.db"
 DB_BRANCH = "db-state"
 BACKUP_INTERVAL_SECONDS = int(os.environ.get("DB_BACKUP_INTERVAL_SECONDS", "60"))
 MAX_RUNTIME_SECONDS = int(os.environ.get("MAX_RUNTIME_SECONDS", "3600"))
+MAX_WEBAPP_RUNTIME_SECONDS = int(os.environ.get("MAX_WEBAPP_RUNTIME_SECONDS", "9000"))
 STARTUP_DELAY_SECONDS = int(os.environ.get("STARTUP_DELAY_SECONDS", "4"))
 HANDOVER_OVERLAP_SECONDS = int(os.environ.get("HANDOVER_OVERLAP_SECONDS", "25"))
 
@@ -339,6 +340,19 @@ def trigger_next_profile(
         print(f"[gh_runner] Error dispatching '{next_workflow}': {exc}", file=sys.stderr, flush=True)
 
 
+def _get_pending_bot_updates() -> int:
+    """Check Telegram getWebhookInfo pending_update_count (0 when bot is actively polling)."""
+    bot_tok = os.environ.get("BOT_TOKEN", "").strip()
+    if not bot_tok:
+        return 0
+    try:
+        with urllib.request.urlopen(f"https://api.telegram.org/bot{bot_tok}/getWebhookInfo", timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            return int((data.get("result") or {}).get("pending_update_count", 0))
+    except Exception:
+        return 0
+
+
 def main() -> int:
     profile_name = os.environ.get("BOT_PROFILE", "profile-1")
     runner_role = (os.environ.get("RUNNER_ROLE") or "both").strip().lower()
@@ -348,7 +362,8 @@ def main() -> int:
     self_repo = os.environ.get("GITHUB_REPOSITORY", "pocomon9/decentralised-network-bot")
     self_workflow = os.environ.get("SELF_WORKFLOW") or ("bot_profile_1.yml" if "pocomon9" in self_repo else "bot_runner.yml")
     self_pat = os.environ.get("SELF_GH_PAT") or os.environ.get("GH_PAT") or ""
-    print(f"[gh_runner] Starting {profile_name} (role={runner_role}, max_runtime={MAX_RUNTIME_SECONDS}s, next={next_workflow})", flush=True)
+    role_limit_seconds = MAX_WEBAPP_RUNTIME_SECONDS if runner_role == "webapp" else MAX_RUNTIME_SECONDS
+    print(f"[gh_runner] Starting {profile_name} (role={runner_role}, max_runtime={role_limit_seconds}s, next={next_workflow})", flush=True)
 
     if STARTUP_DELAY_SECONDS > 0 and runner_role in {"bot", "both"}:
         print(f"[gh_runner] Waiting {STARTUP_DELAY_SECONDS}s for previous runner socket cleanup...", flush=True)
@@ -371,6 +386,10 @@ def main() -> int:
     last_backup_ts = start_ts
     last_remote_check_ts = start_ts
     last_cf_retry_ts = start_ts
+    watchdog_interval = 90 if "profile-1" in profile_name else (150 if "profile-2" in profile_name else 210)
+    last_watchdog_ts = start_ts
+    last_recovery_ts = 0.0
+    stale_bot_hits = 0
     dispatched_next = False
     handover_stop_ts: float | None = None
 
@@ -414,8 +433,8 @@ def main() -> int:
                 cf_proc, cf_url = start_cloudflare_tunnel(profile_name)
                 last_cf_retry_ts = now
 
-            if not dispatched_next and (now - start_ts >= MAX_RUNTIME_SECONDS):
-                print(f"[gh_runner] Reached 1h rotation limit ({MAX_RUNTIME_SECONDS}s, role={runner_role}); rotating...", flush=True)
+            if not dispatched_next and (now - start_ts >= role_limit_seconds):
+                print(f"[gh_runner] Reached rotation limit ({role_limit_seconds}s, role={runner_role}); rotating...", flush=True)
                 _sync_bidirectional(f"Pre-handover DB backup from {profile_name} [skip ci]", True)
                 if runner_role == "bot":
                     if next_workflow:
@@ -438,6 +457,20 @@ def main() -> int:
             if now - last_remote_check_ts >= 15:
                 _sync_bidirectional("", False)
                 last_remote_check_ts = now
+
+            if runner_role == "webapp" and next_workflow and (now - last_watchdog_ts >= watchdog_interval):
+                last_watchdog_ts = now
+                pending = _get_pending_bot_updates()
+                if pending > 0:
+                    stale_bot_hits += 1
+                    print(f"[gh_runner] Watchdog: {pending} pending Telegram update(s) (hit {stale_bot_hits}/2).", flush=True)
+                    if stale_bot_hits >= 2 and (now - last_recovery_ts >= 240):
+                        print(f"[gh_runner] Watchdog: Bot offline — restarting bot on {next_workflow}!", flush=True)
+                        trigger_next_profile(next_workflow, runner_role="bot")
+                        last_recovery_ts = now
+                        stale_bot_hits = 0
+                else:
+                    stale_bot_hits = 0
 
             if now - last_backup_ts >= BACKUP_INTERVAL_SECONDS:
                 _sync_bidirectional(f"Periodic DB backup from {profile_name} [skip ci]", True)
