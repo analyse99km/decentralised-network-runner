@@ -89,6 +89,38 @@ async def init_db(engine: Optional[AsyncEngine] = None) -> None:
             if hv_names and "voter_telegram_id" not in hv_names:
                 await conn.execute(text("DROP TABLE IF EXISTS hackathon_votes"))
                 await conn.run_sync(Base.metadata.create_all)
+            hp_cols = (await conn.execute(text("PRAGMA table_info(hackathon_participants)"))).fetchall()
+            hp_comm = next((c for c in hp_cols if c[1] == "community_id"), None)
+            if hp_comm and hp_comm[3] == 1:
+                await conn.execute(text("PRAGMA foreign_keys=OFF"))
+                await conn.execute(
+                    text(
+                        "CREATE TABLE hackathon_participants_new ("
+                        "id VARCHAR(36) NOT NULL PRIMARY KEY, "
+                        "user_id VARCHAR(36) NOT NULL, "
+                        "community_id VARCHAR(36) NULL, "
+                        "hackathon_code VARCHAR(32) NOT NULL, "
+                        "website_url VARCHAR(500) NOT NULL, "
+                        "score INTEGER NOT NULL, "
+                        "created_at DATETIME NOT NULL, "
+                        "updated_at DATETIME NOT NULL, "
+                        "FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, "
+                        "FOREIGN KEY(community_id) REFERENCES communities (id) ON DELETE CASCADE)"
+                    )
+                )
+                await conn.execute(
+                    text(
+                        "INSERT INTO hackathon_participants_new "
+                        "(id, user_id, community_id, hackathon_code, website_url, score, created_at, updated_at) "
+                        "SELECT id, user_id, community_id, hackathon_code, website_url, score, created_at, updated_at "
+                        "FROM hackathon_participants"
+                    )
+                )
+                await conn.execute(text("DROP TABLE hackathon_participants"))
+                await conn.execute(text("ALTER TABLE hackathon_participants_new RENAME TO hackathon_participants"))
+                await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_hackathon_participants_user_id ON hackathon_participants (user_id)"))
+                await conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_hackathon_participants_hackathon_code ON hackathon_participants (hackathon_code)"))
+                await conn.execute(text("PRAGMA foreign_keys=ON"))
 
 
 async def check_database_health() -> tuple[bool, str]:
