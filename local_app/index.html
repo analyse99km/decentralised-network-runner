@@ -37,7 +37,8 @@
   <div class="grid" id="stats"></div>
 
   <div class="bar">
-    <button onclick="loadData(true)">Refresh Live DB</button>
+    <button onclick="saveAll()">💾 Save</button>
+    <button class="sec" onclick="loadData(true)">Refresh Live DB</button>
     <button class="sec" onclick="doAction('run_15day_elimination', {})">Run 15-Day (&lt;30 Members) Elimination Check</button>
     <button class="sec" onclick="doAction('push_db_state', {})">Push Live DB to Cloud (db-state)</button>
     <button class="sec" onclick="doAction('sync_github', {})">Sync Snapshot to Private GitHub Repo</button>
@@ -353,6 +354,12 @@
           </td>
           <td><button class="danger" onclick="removeMember('${u.id}', '${u.full_name.replace(/'/g, '')}')">Remove</button></td>
         </tr>`).join(''));
+    }
+
+    async function saveAll() {
+      toast('Saving to private GitHub repo...');
+      await doAction('push_db_state', {});
+      await loadData(false);
     }
 
     async function loadData(syncRemote = false) {
