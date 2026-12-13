@@ -48,15 +48,52 @@ signal.signal(signal.SIGINT, _handle_signal)
 
 
 def _data_repo_url() -> str:
-    repo = os.environ.get("GITHUB_DATA_REPO") or "pocomon9/decentralised-network-data"
+    repo = os.environ.get("GITHUB_DATA_REPO") or ""
     token = os.environ.get("GH_PAT") or os.environ.get("GITHUB_TOKEN", "")
+    if not token or not repo:
+        try:
+            from config.settings import get_settings
+            s = get_settings()
+            repo = repo or s.github_data_repo
+            token = token or s.github_token
+        except Exception:
+            pass
+    repo = repo or "pocomon9/decentralised-network-data"
     if token:
         return f"https://x-access-token:{token}@github.com/{repo}.git"
     return f"https://github.com/{repo}.git"
 
 
-def pull_db_from_state_branch() -> None:
-    """Download the latest decentralised_network.db from the private `db-state` branch."""
+def get_remote_state_sha() -> str:
+    """Return the current commit SHA of the `db-state` branch on GitHub."""
+    url = _data_repo_url()
+    res = subprocess.run(
+        ["git", "ls-remote", url, f"refs/heads/{DB_BRANCH}"],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    if res.returncode != 0 or not res.stdout.strip():
+        return ""
+    return res.stdout.strip().split()[0]
+
+
+def _restore_sqlite_file(src_file: Path, dst_file: Path) -> None:
+    """Safely restore src_file into dst_file using SQLite online backup API."""
+    if not dst_file.exists():
+        shutil.copy2(src_file, dst_file)
+        return
+    src_conn = sqlite3.connect(str(src_file), timeout=30)
+    dst_conn = sqlite3.connect(str(dst_file), timeout=30)
+    try:
+        src_conn.backup(dst_conn)
+    finally:
+        dst_conn.close()
+        src_conn.close()
+
+
+def pull_db_from_state_branch() -> str:
+    """Download the latest decentralised_network.db from `db-state` and return its commit SHA."""
     url = _data_repo_url()
     with tempfile.TemporaryDirectory() as tmp:
         res = subprocess.run(
@@ -66,11 +103,13 @@ def pull_db_from_state_branch() -> None:
         )
         if res.returncode != 0:
             print(f"[gh_runner] No existing '{DB_BRANCH}' branch found; starting with fresh/local DB.", flush=True)
-            return
+            return ""
         remote_db = Path(tmp) / "decentralised_network.db"
         if remote_db.exists() and remote_db.stat().st_size > 0:
-            shutil.copy2(remote_db, DB_PATH)
+            _restore_sqlite_file(remote_db, DB_PATH)
             print(f"[gh_runner] Restored DB from '{DB_BRANCH}' ({DB_PATH.stat().st_size} bytes).", flush=True)
+        sha_res = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp, capture_output=True, text=True)
+        return sha_res.stdout.strip() if sha_res.returncode == 0 else ""
 
 
 def snapshot_sqlite_db(dest_path: Path) -> bool:
@@ -253,7 +292,7 @@ def main() -> int:
         print(f"[gh_runner] Waiting {STARTUP_DELAY_SECONDS}s for previous runner socket cleanup...", flush=True)
         time.sleep(STARTUP_DELAY_SECONDS)
 
-    pull_db_from_state_branch()
+    last_state_sha = pull_db_from_state_branch()
 
     webapp_proc = subprocess.Popen([sys.executable, "-m", "webapp.server"], cwd=str(ROOT_DIR))
     cf_proc, cf_url = start_cloudflare_tunnel(profile_name)
@@ -261,9 +300,22 @@ def main() -> int:
 
     start_ts = time.monotonic()
     last_backup_ts = start_ts
+    last_remote_check_ts = start_ts
     last_cf_retry_ts = start_ts
     dispatched_next = False
     handover_stop_ts: float | None = None
+
+    def _sync_bidirectional(reason_msg: str, push_if_unchanged_remote: bool) -> None:
+        nonlocal last_state_sha
+        remote_sha = get_remote_state_sha()
+        if remote_sha and remote_sha != last_state_sha:
+            print("[gh_runner] Newer db-state commit detected (e.g. Local Admin); pulling instead of overwriting...", flush=True)
+            last_state_sha = pull_db_from_state_branch()
+            return
+        if push_if_unchanged_remote and push_db_to_state_branch(reason_msg):
+            new_sha = get_remote_state_sha()
+            if new_sha:
+                last_state_sha = new_sha
 
     try:
         while True:
@@ -288,7 +340,7 @@ def main() -> int:
 
             if not dispatched_next and (now - start_ts >= MAX_RUNTIME_SECONDS):
                 print(f"[gh_runner] Reached 1h rotation limit ({MAX_RUNTIME_SECONDS}s); pre-warming {next_workflow}...", flush=True)
-                push_db_to_state_branch(f"Pre-handover DB backup from {profile_name} [skip ci]")
+                _sync_bidirectional(f"Pre-handover DB backup from {profile_name} [skip ci]", True)
                 if next_workflow:
                     trigger_next_profile(next_workflow)
                 dispatched_next = True
@@ -298,9 +350,14 @@ def main() -> int:
                 print(f"[gh_runner] Handover overlap complete ({HANDOVER_OVERLAP_SECONDS}s); stopping services...", flush=True)
                 break
 
+            if now - last_remote_check_ts >= 15:
+                _sync_bidirectional("", False)
+                last_remote_check_ts = now
+
             if now - last_backup_ts >= BACKUP_INTERVAL_SECONDS:
-                push_db_to_state_branch(f"Periodic DB backup from {profile_name} [skip ci]")
+                _sync_bidirectional(f"Periodic DB backup from {profile_name} [skip ci]", True)
                 last_backup_ts = now
+                last_remote_check_ts = now
 
             time.sleep(2)
     finally:
