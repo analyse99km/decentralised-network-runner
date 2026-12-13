@@ -92,14 +92,41 @@ def _restore_sqlite_file(src_file: Path, dst_file: Path) -> None:
         src_conn.close()
 
 
+STATE_SHA_FILE = ROOT_DIR / ".db_state_sha"
+
+
 def pull_db_from_state_branch() -> str:
     """Download the latest decentralised_network.db from `db-state` and return its commit SHA."""
+    remote_sha = ""
+    try:
+        remote_sha = get_remote_state_sha()
+    except Exception:
+        remote_sha = ""
+
+    if remote_sha and DB_PATH.exists() and DB_PATH.stat().st_size > 0 and STATE_SHA_FILE.exists():
+        if STATE_SHA_FILE.read_text(encoding="utf-8").strip() == remote_sha:
+            return remote_sha
+
     url = _data_repo_url()
     with tempfile.TemporaryDirectory() as tmp:
         res = subprocess.run(
-            ["git", "clone", "--depth", "1", "--branch", DB_BRANCH, url, tmp],
+            [
+                "git",
+                "-c",
+                "http.lowSpeedLimit=1000",
+                "-c",
+                "http.lowSpeedTime=10",
+                "clone",
+                "--depth",
+                "1",
+                "--branch",
+                DB_BRANCH,
+                url,
+                tmp,
+            ],
             capture_output=True,
             text=True,
+            timeout=25,
         )
         if res.returncode != 0:
             print(f"[gh_runner] No existing '{DB_BRANCH}' branch found; starting with fresh/local DB.", flush=True)
@@ -109,7 +136,10 @@ def pull_db_from_state_branch() -> str:
             _restore_sqlite_file(remote_db, DB_PATH)
             print(f"[gh_runner] Restored DB from '{DB_BRANCH}' ({DB_PATH.stat().st_size} bytes).", flush=True)
         sha_res = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp, capture_output=True, text=True)
-        return sha_res.stdout.strip() if sha_res.returncode == 0 else ""
+        sha = sha_res.stdout.strip() if sha_res.returncode == 0 else remote_sha
+        if sha:
+            STATE_SHA_FILE.write_text(sha, encoding="utf-8")
+        return sha
 
 
 def snapshot_sqlite_db(dest_path: Path) -> bool:

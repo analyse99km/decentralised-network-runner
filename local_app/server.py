@@ -46,11 +46,17 @@ class LocalAdminHandler(BaseHTTPRequestHandler):
         path = parsed.path
         if path == "/api/overview":
             try:
+                sync_warning = ""
                 if "sync=1" in (parsed.query or ""):
                     with _db_sync_lock:
-                        pull_db_from_state_branch()
+                        try:
+                            pull_db_from_state_branch()
+                        except Exception as exc:
+                            sync_warning = str(exc)
                 data = _run_async(fetch_overview())
                 data["live_source"] = "github_private_repo"
+                if sync_warning:
+                    data["sync_warning"] = sync_warning
                 self._send_json(200, data)
             except Exception as exc:
                 self._send_json(500, {"error": str(exc)})
