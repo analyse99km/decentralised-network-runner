@@ -111,9 +111,24 @@ async def logtst_broadcast_prompt(callback: CallbackQuery, state: FSMContext) ->
     if callback.message:
         await callback.message.edit_text(
             "Send the <b>update message</b> you want to broadcast to all registered users of the main bot:",
+            reply_markup=InlineKeyboardMarkup(
+                inline_keyboard=[[InlineKeyboardButton(text="Cancel", callback_data="logtst:cancel")]]
+            ),
             parse_mode="HTML",
         )
     await callback.answer()
+
+
+@logtst_router.callback_query(F.data == "logtst:cancel")
+async def logtst_cancel(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.clear()
+    if callback.message:
+        await callback.message.edit_text(
+            "Cancelled. Select an action below:",
+            reply_markup=logtst_kb(),
+            parse_mode="HTML",
+        )
+    await callback.answer("Cancelled")
 
 
 @logtst_router.message(LogtstStates.waiting_broadcast)
@@ -123,6 +138,9 @@ async def logtst_broadcast_send(message: Message, state: FSMContext) -> None:
         return
     body = (message.text or "").strip()
     await state.clear()
+    if not body or body.lower() == "/cancel":
+        await message.answer("Broadcast cancelled.", reply_markup=logtst_kb())
+        return
     settings = get_settings()
     main_bot = Bot(token=settings.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     try:
