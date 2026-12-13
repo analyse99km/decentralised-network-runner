@@ -15,7 +15,7 @@ HACKATHON_TITLE = "Christmas & New Year Giftcard Networking Hackathon"
 HACKATHON_1_DEADLINE = "January 10, 2027"
 HACKATHON_2_TITLE = "Crypto Edition — Build Network, Nominate Creators & Launch Crypto Projects"
 HACKATHON_2_STATUS = "STARTING SOON"
-HACKATHON_3_TITLE = "Live Build & Launch Your Own Coin (/hakathon27)"
+HACKATHON_3_TITLE = "Hackathon 27 — Live Build & Launch Your Own Coin"
 HACKATHON_3_STATUS = "COMING SOON"
 
 HACKATHON_1_GUIDELINES_TEXT = (
@@ -52,9 +52,9 @@ HACKATHON_REWARDS_TEXT = (
     "🔥 <b>Top 10 Connectors:</b> Priority Paid Tech Roles, Sponsorships, Bounties &amp; Web3/AI Mentorship\n"
     "🚀 <b>Top 100 Builders:</b> Priority Paid Roles &amp; Internships, Top 100 Badge &amp; Bounty Board Access\n"
     "🌟 <b>Top 1,000 Builders:</b> Contributor Digital Credential, Early Micro-Bounties &amp; Hiring Drops\n\n"
-    "⚡ <b>PRIORITY FOR HACKATHON 2 (CRYPTO) &amp; HACKATHON 3 (LIVE BUILD):</b>\n"
+    "⚡ <b>PRIORITY FOR HACKATHON 2 (CRYPTO) &amp; HACKATHON 27 (LIVE BUILD):</b>\n"
     "• Hackathon 1 participants &amp; top connectors get <b>priority eligibility</b> for <b>Hackathon 2 (Crypto Edition)</b>, "
-    "<b>Hackathon 3 Live Building (/hakathon27)</b>, Baylight's paid <b>Marketing Team</b>, and full team/token launch support!\n\n"
+    "<b>Hackathon 27 Live Building (/hakathon27)</b>, Baylight's paid <b>Marketing Team</b>, and full team/token launch support!\n\n"
     "📅 <b>Key Dates:</b> Jan 5 Official Announcement Meeting • Jan 10 Hackathon 1 Winners Announced.\n"
     "<i>Subject to verification, eligibility &amp; official terms. No guaranteed earnings or token appreciation promised.</i>"
 )
@@ -75,7 +75,7 @@ HACKATHON_2_TEXT = (
 )
 
 HACKATHON_3_TEXT = (
-    "🚀 <b>HACKATHON 3 (/hakathon27) — COMING SOON!</b>\n"
+    "🚀 <b>HACKATHON 27 (/hakathon27) — COMING SOON!</b>\n"
     "<i>Your Idea. Your Coin. Your Community. Your Project.</i>\n\n"
     "🛠️ <b>1. Live Building &amp; Full Team Support:</b> Bring your unique idea &amp; plan — Baylight connects you with developers, designers, marketers &amp; blockchain builders to ship a working prototype.\n"
     "🪙 <b>2. Create Your Own Coin:</b> Full guidance on token concept, blockchain selection, deployment, utility, reward systems &amp; community building.\n"

@@ -98,7 +98,7 @@ async def run_polling() -> None:
             BotCommand(command="hakathon", description="View Current Hackathons"),
             BotCommand(command="hakathon1", description="Hackathon 1: Giftcard Networking"),
             BotCommand(command="hakathon2", description="Hackathon 2: Crypto Edition"),
-            BotCommand(command="hakathon27", description="Hackathon 3: Live Build & Launch Your Own Coin"),
+            BotCommand(command="hakathon27", description="Hackathon 27: Live Build & Launch Your Own Coin"),
             BotCommand(command="help", description="Help & Support"),
         ]
     )

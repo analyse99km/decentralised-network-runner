@@ -35,7 +35,7 @@ router = Router(name="hackathon_router")
 def _render_hackathon2_menu() -> tuple[str, InlineKeyboardMarkup]:
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="See Hackathon 3 (/hakathon27)", callback_data="hack:3")],
+            [InlineKeyboardButton(text="See Hackathon 27 (/hakathon27)", callback_data="hack:3")],
             [InlineKeyboardButton(text="Back to Current Hackathons", callback_data="menu:hackathon")],
             [InlineKeyboardButton(text="Back to Main Menu", callback_data="menu:home")],
         ]
@@ -64,16 +64,16 @@ async def _render_hackathon_hub(tg_id: int) -> tuple[str, InlineKeyboardMarkup]:
         f"2️⃣ <b>{HACKATHON_2_TITLE}</b> (<b>{HACKATHON_2_STATUS}</b>)\n"
         "• Build your network, nominate creators &amp; launch crypto projects.\n"
         "• Command: /hakathon2\n\n"
-        f"3️⃣ <b>{HACKATHON_3_TITLE}</b> (<b>{HACKATHON_3_STATUS}</b>)\n"
+        f"🚀 <b>{HACKATHON_3_TITLE}</b> (<b>{HACKATHON_3_STATUS}</b>)\n"
         "• Live building with full team, coin/token launch, marketing &amp; zero upfront fee!\n"
-        "• Command: /hakathon27 or /hakathon3\n\n"
+        "• Command: /hakathon27\n\n"
         "Select a hackathon below:"
     )
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="Hackathon 1: Giftcard Networking (LIVE)", callback_data="hack:1")],
             [InlineKeyboardButton(text="Hackathon 2: Crypto Edition (Soon)", callback_data="hack:2")],
-            [InlineKeyboardButton(text="Hackathon 3: Live Build & Coin (/hakathon27)", callback_data="hack:3")],
+            [InlineKeyboardButton(text="Hackathon 27: Live Build & Coin (Soon)", callback_data="hack:3")],
             [InlineKeyboardButton(text="Hackathon Rewards & Priority", callback_data="hack:rewards")],
             [InlineKeyboardButton(text="Back to Main Menu", callback_data="menu:home")],
         ]
