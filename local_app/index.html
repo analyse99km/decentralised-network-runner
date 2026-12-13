@@ -238,9 +238,20 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action, payload })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({ ok: false, message: 'Server error' }));
+      if (!res.ok || data.ok === false) {
+        alert(data.message || data.error || 'Action failed');
+        toast(data.message || 'Action failed');
+        return data;
+      }
+      if (action === 'send_announcement') {
+        alert(data.message || 'Announcement sent!');
+        document.getElementById('ann_title').value = '';
+        document.getElementById('ann_body').value = '';
+      }
       toast(data.message || 'Done');
-      loadData();
+      await loadData(false);
+      return data;
     }
 
     async function rejectApp(id) {

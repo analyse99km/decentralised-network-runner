@@ -183,6 +183,9 @@ def push_db_to_state_branch(commit_msg: str) -> bool:
         subprocess.run(["git", "add", "decentralised_network.db"], cwd=tmp_path, check=True)
         diff = subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=tmp_path)
         if diff.returncode == 0:
+            sha_res = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True)
+            if sha_res.returncode == 0 and sha_res.stdout.strip():
+                STATE_SHA_FILE.write_text(sha_res.stdout.strip(), encoding="utf-8")
             print("[gh_runner] DB unchanged; skipping push.", flush=True)
             return True
 
@@ -194,6 +197,9 @@ def push_db_to_state_branch(commit_msg: str) -> bool:
             text=True,
         )
         if push_res.returncode == 0:
+            sha_res = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True, text=True)
+            if sha_res.returncode == 0 and sha_res.stdout.strip():
+                STATE_SHA_FILE.write_text(sha_res.stdout.strip(), encoding="utf-8")
             print(f"[gh_runner] Synced DB snapshot to '{DB_BRANCH}'.", flush=True)
             return True
         print(f"[gh_runner] Failed to push DB snapshot: {push_res.stderr}", file=sys.stderr, flush=True)
