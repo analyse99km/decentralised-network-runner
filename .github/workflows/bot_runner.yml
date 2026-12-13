@@ -1,0 +1,43 @@
+name: Bot Runner - Rotating Account
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: bot-runner-rotating
+  cancel-in-progress: true
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install cloudflared & Python dependencies
+        run: |
+          curl -fsSL --retry 3 --retry-delay 2 https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 -o /usr/local/bin/cloudflared
+          chmod +x /usr/local/bin/cloudflared
+          cloudflared --version
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run Bot + WebApp (Cross-Account 24/7 Rotation)
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_BOT_TOKEN: ${{ secrets.ADMIN_BOT_TOKEN }}
+          BOT_USERNAME: ${{ secrets.BOT_USERNAME }}
+          SUPER_ADMIN_IDS: ${{ secrets.SUPER_ADMIN_IDS }}
+          NETWORK_MANAGER_URL: ${{ secrets.NETWORK_MANAGER_URL }}
+          GH_PAT: ${{ secrets.GH_PAT }}
+          GITHUB_DATA_REPO: ${{ secrets.DATA_REPO }}
+          PAGES_REPO: "pocomon9/decentralised-network-bot"
+          BOT_PROFILE: ${{ secrets.BOT_PROFILE }}
+          NEXT_REPO: ${{ secrets.NEXT_REPO }}
+          NEXT_WORKFLOW: ${{ secrets.NEXT_WORKFLOW }}
+          NEXT_GH_PAT: ${{ secrets.NEXT_GH_PAT }}
+          MAX_RUNTIME_SECONDS: "3600"
+          HANDOVER_OVERLAP_SECONDS: "30"
+        run: python scripts/gh_runner.py

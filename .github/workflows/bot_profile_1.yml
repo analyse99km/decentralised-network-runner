@@ -36,7 +36,11 @@ jobs:
           NETWORK_MANAGER_URL: ${{ secrets.NETWORK_MANAGER_URL }}
           GH_PAT: ${{ secrets.GH_PAT }}
           GITHUB_DATA_REPO: ${{ secrets.DATA_REPO }}
-          BOT_PROFILE: "profile-1"
-          NEXT_WORKFLOW: "bot_profile_2.yml"
+          PAGES_REPO: "pocomon9/decentralised-network-bot"
+          BOT_PROFILE: "profile-1-pocomon9"
+          NEXT_REPO: "sifihub/decentralised-network-runner"
+          NEXT_WORKFLOW: "bot_runner.yml"
+          NEXT_GH_PAT: ${{ secrets.NEXT_GH_PAT }}
           MAX_RUNTIME_SECONDS: "3600"
+          HANDOVER_OVERLAP_SECONDS: "30"
         run: python scripts/gh_runner.py

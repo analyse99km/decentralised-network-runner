@@ -209,7 +209,7 @@ def push_db_to_state_branch(commit_msg: str) -> bool:
 def update_pages_backend_json(tunnel_url: str, profile_name: str) -> None:
     """Update docs/backend.json in the public repo so GitHub Pages points to the active Cloudflare tunnel."""
     token = os.environ.get("GH_PAT") or os.environ.get("GITHUB_TOKEN", "")
-    repo = os.environ.get("GITHUB_REPOSITORY", "pocomon9/decentralised-network-bot")
+    repo = os.environ.get("PAGES_REPO") or "pocomon9/decentralised-network-bot"
     if not token or not tunnel_url:
         return
     api_url = f"https://api.github.com/repos/{repo}/contents/docs/backend.json"
@@ -286,8 +286,8 @@ def trigger_next_profile(next_workflow: str) -> None:
     """Trigger the next profile workflow via GitHub Actions workflow_dispatch."""
     if not next_workflow:
         return
-    token = os.environ.get("GH_PAT") or os.environ.get("GITHUB_TOKEN", "")
-    repo = os.environ.get("GITHUB_REPOSITORY", "pocomon9/decentralised-network-bot")
+    token = os.environ.get("NEXT_GH_PAT") or os.environ.get("GH_PAT") or os.environ.get("GITHUB_TOKEN", "")
+    repo = os.environ.get("NEXT_REPO") or os.environ.get("GITHUB_REPOSITORY", "pocomon9/decentralised-network-bot")
     if not token:
         print("[gh_runner] No GH_PAT/GITHUB_TOKEN available to trigger next profile.", file=sys.stderr, flush=True)
         return
