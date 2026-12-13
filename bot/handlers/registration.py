@@ -752,8 +752,8 @@ async def cb_my_profile(callback: CallbackQuery) -> None:
     )
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
+            [InlineKeyboardButton(text="Complete / Edit Profile", callback_data="profile:complete")],
             [InlineKeyboardButton(text="Toggle Notifications", callback_data="profile:toggle_notif")],
-            [InlineKeyboardButton(text="Update Course", callback_data="profile:edit_course")],
             [InlineKeyboardButton(text="Back to Main Menu", callback_data="menu:home")],
         ]
     )
@@ -773,6 +773,25 @@ async def cb_toggle_notif(callback: CallbackQuery) -> None:
     await cb_my_profile(callback)
 
 
+@router.callback_query(F.data == "profile:complete")
+async def cb_profile_complete(callback: CallbackQuery) -> None:
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Update Course / Program", callback_data="profile:edit_course")],
+            [InlineKeyboardButton(text="Update Year / Graduation", callback_data="profile:edit_year")],
+            [InlineKeyboardButton(text="Update Department", callback_data="profile:edit_dept")],
+            [InlineKeyboardButton(text="Back to My Profile", callback_data="menu:my_profile")],
+        ]
+    )
+    if callback.message:
+        await callback.message.edit_text(
+            "<b>Complete / Edit Your Profile</b>\n\nChoose a field to update:",
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
+    await callback.answer()
+
+
 @router.callback_query(F.data == "profile:edit_course")
 async def cb_edit_course(callback: CallbackQuery, state: FSMContext) -> None:
     await state.set_state(ProfileEditStates.course)
@@ -788,3 +807,37 @@ async def msg_edit_course(message: Message, state: FSMContext) -> None:
         await update_permitted_profile(session, message.from_user.id, course=course)
     await state.clear()
     await message.answer("Course updated successfully.", reply_markup=build_back_to_menu_keyboard())
+
+
+@router.callback_query(F.data == "profile:edit_year")
+async def cb_edit_year(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.set_state(ProfileEditStates.academic_year)
+    if callback.message:
+        await callback.message.edit_text("Enter your updated <b>Academic / Graduation Year</b> (e.g. 2nd Year or Graduated 2024):", reply_markup=cancel_kb(), parse_mode="HTML")
+    await callback.answer()
+
+
+@router.message(ProfileEditStates.academic_year)
+async def msg_edit_year(message: Message, state: FSMContext) -> None:
+    yr = (message.text or "").strip()
+    async with get_db_session() as session:
+        await update_permitted_profile(session, message.from_user.id, academic_year=yr)
+    await state.clear()
+    await message.answer("Year updated successfully.", reply_markup=build_back_to_menu_keyboard())
+
+
+@router.callback_query(F.data == "profile:edit_dept")
+async def cb_edit_dept(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.set_state(ProfileEditStates.department)
+    if callback.message:
+        await callback.message.edit_text("Enter your updated <b>Preferred Department</b>:", reply_markup=cancel_kb(), parse_mode="HTML")
+    await callback.answer()
+
+
+@router.message(ProfileEditStates.department)
+async def msg_edit_dept(message: Message, state: FSMContext) -> None:
+    dept = (message.text or "").strip()
+    async with get_db_session() as session:
+        await update_permitted_profile(session, message.from_user.id, preferred_department=dept)
+    await state.clear()
+    await message.answer("Department updated successfully.", reply_markup=build_back_to_menu_keyboard())
