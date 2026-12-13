@@ -141,20 +141,31 @@ async def cb_consent_yes(callback: CallbackQuery, state: FSMContext) -> None:
 async def msg_full_name(message: Message, state: FSMContext) -> None:
     name = (message.text or "").strip()
     if len(name) < 2:
-        await message.answer("Please enter a valid full name (at least 2 characters).", reply_markup=cancel_kb())
+        await message.answer("Full Name is mandatory (at least 2 characters).", reply_markup=cancel_kb())
         return
-    await state.update_data(full_name=name)
-    await state.set_state(RegistrationStates.age)
-    await message.answer("Step 2/9: Enter your <b>Age</b> (number, e.g. 20):", reply_markup=cancel_kb(), parse_mode="HTML")
+    await state.update_data(
+        full_name=name,
+        age=None,
+        course="Pending Profile",
+        academic_year="",
+        preferred_department="Campus Management",
+        skills=["General"],
+    )
+    await state.set_state(RegistrationStates.email)
+    await message.answer(
+        "Step 2/4: Enter your <b>Email Address</b> (mandatory):",
+        reply_markup=cancel_kb(),
+        parse_mode="HTML",
+    )
 
 
-@router.message(RegistrationStates.age)
-async def msg_age(message: Message, state: FSMContext) -> None:
-    txt = (message.text or "").strip()
-    if not txt.isdigit() or not (14 <= int(txt) <= 80):
-        await message.answer("Please enter a valid age between 14 and 80.", reply_markup=cancel_kb())
+@router.message(RegistrationStates.email)
+async def msg_email_early_or_late(message: Message, state: FSMContext) -> None:
+    email = (message.text or "").strip()
+    if "@" not in email or "." not in email.split("@")[-1]:
+        await message.answer("Please enter a valid Email Address (e.g. name@example.com):", reply_markup=cancel_kb())
         return
-    await state.update_data(age=int(txt))
+    await state.update_data(email=email)
     await state.set_state(RegistrationStates.in_college)
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -164,10 +175,75 @@ async def msg_age(message: Message, state: FSMContext) -> None:
         ]
     )
     await message.answer(
-        "Step 3/9: <b>Are you currently in college?</b>",
+        "Step 3/4: <b>Are you currently in college?</b>",
         reply_markup=kb,
         parse_mode="HTML",
     )
+
+
+@router.callback_query(RegistrationStates.in_college, F.data == "reg:in_college:no")
+async def cb_in_college_no(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.update_data(in_college=False, college_id=None, college_name_raw="Independent / Alumni", city="Global", state="Global")
+    await state.set_state(RegistrationStates.non_college_city)
+    countries = ["India", "United States", "United Kingdom", "Canada", "Germany", "Singapore", "Australia", "UAE", "Other"]
+    rows = [[InlineKeyboardButton(text=c, callback_data=f"regnc_c:{c}")] for c in countries]
+    rows.append([InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")])
+    if callback.message:
+        await callback.message.edit_text(
+            "Select your <b>Country</b>:",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
+            parse_mode="HTML",
+        )
+    await callback.answer()
+
+
+@router.callback_query(RegistrationStates.non_college_city, F.data.startswith("regnc_c:"))
+async def cb_non_college_country(callback: CallbackQuery, state: FSMContext) -> None:
+    country = callback.data.split(":", 1)[1]
+    await state.update_data(country=country, city=country, state=country)
+    await state.set_state(RegistrationStates.graduation_year)
+    years = ["2025", "2024", "2023", "2022", "2021", "2020 or earlier", "Not Applicable"]
+    rows = [[InlineKeyboardButton(text=y, callback_data=f"regnc_y:{y}")] for y in years]
+    rows.append([InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")])
+    if callback.message:
+        await callback.message.edit_text(
+            "Select your <b>Graduation Completion Year</b>:",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=rows),
+            parse_mode="HTML",
+        )
+    await callback.answer()
+
+
+@router.callback_query(RegistrationStates.graduation_year, F.data.startswith("regnc_y:"))
+async def cb_non_college_grad_year(callback: CallbackQuery, state: FSMContext) -> None:
+    yr_label = callback.data.split(":", 1)[1]
+    grad_year = int(yr_label) if yr_label.isdigit() else None
+    await state.update_data(
+        graduation_year=grad_year,
+        admission_year=None,
+        academic_year=f"Graduated {yr_label}" if yr_label != "Not Applicable" else "Independent",
+    )
+    data = await state.get_data()
+    if data.get("referral_code_used"):
+        await state.set_state(RegistrationStates.confirm)
+        text, kb = _build_confirm_summary(data)
+        if callback.message:
+            await callback.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    else:
+        await state.set_state(RegistrationStates.referral_code)
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="No Referral Code (Continue)", callback_data="reg:skip_ref")],
+                [InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")],
+            ]
+        )
+        if callback.message:
+            await callback.message.edit_text(
+                "Step 4/4: Enter a <b>Referral Code</b> if you have one, or tap <b>No Referral Code</b>:",
+                reply_markup=kb,
+                parse_mode="HTML",
+            )
+    await callback.answer()
 
 
 @router.callback_query(RegistrationStates.in_college, F.data == "reg:in_college:yes")
@@ -193,47 +269,6 @@ async def cb_in_college_yes(callback: CallbackQuery, state: FSMContext) -> None:
             parse_mode="HTML",
         )
     await callback.answer()
-
-
-@router.callback_query(RegistrationStates.in_college, F.data == "reg:in_college:no")
-async def cb_in_college_no(callback: CallbackQuery, state: FSMContext) -> None:
-    await state.update_data(in_college=False, college_id=None, college_name_raw="Independent / Alumni")
-    await state.set_state(RegistrationStates.non_college_city)
-    if callback.message:
-        await callback.message.edit_text(
-            "Enter your <b>City &amp; Country</b> (e.g. <code>Mumbai, India</code>):",
-            reply_markup=cancel_kb(),
-            parse_mode="HTML",
-        )
-    await callback.answer()
-
-
-@router.message(RegistrationStates.non_college_city)
-async def msg_non_college_city(message: Message, state: FSMContext) -> None:
-    raw = (message.text or "").strip()
-    parts = [p.strip() for p in raw.split(",") if p.strip()]
-    city = parts[0] if parts else "Global"
-    country = parts[-1] if len(parts) > 1 else "India"
-    await state.update_data(city=city, state=city, country=country)
-    await state.set_state(RegistrationStates.graduation_year)
-    await message.answer(
-        "Enter your <b>Graduation Completion Year</b> (e.g. <code>2024</code>, or type <code>0</code> if not applicable):",
-        reply_markup=cancel_kb(),
-        parse_mode="HTML",
-    )
-
-
-@router.message(RegistrationStates.graduation_year)
-async def msg_non_college_grad_year(message: Message, state: FSMContext) -> None:
-    txt = (message.text or "").strip()
-    grad_year = int(txt) if txt.isdigit() and 1970 <= int(txt) <= 2035 else None
-    await state.update_data(graduation_year=grad_year, admission_year=None, academic_year=f"Graduated {grad_year}" if grad_year else "Independent")
-    await state.set_state(RegistrationStates.course)
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=c, callback_data=f"regcrs:{c}")] for c in COURSES]
-        + [[InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")]]
-    )
-    await message.answer("Step 4/9: Select your <b>Course / Field</b> (or choose Other to type your own):", reply_markup=kb, parse_mode="HTML")
 
 
 @router.callback_query(
@@ -381,7 +416,26 @@ async def cb_reg_college_picked(callback: CallbackQuery, state: FSMContext) -> N
         await callback.answer("College not found.", show_alert=True)
         return
     await state.update_data(college_id=col.id, college_name_raw=col.official_name)
-    await _prompt_course_picker(callback, state)
+    data = await state.get_data()
+    if data.get("referral_code_used"):
+        await state.set_state(RegistrationStates.confirm)
+        text, kb = _build_confirm_summary(data)
+        if callback.message:
+            await callback.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    else:
+        await state.set_state(RegistrationStates.referral_code)
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="No Referral Code (Continue)", callback_data="reg:skip_ref")],
+                [InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")],
+            ]
+        )
+        if callback.message:
+            await callback.message.edit_text(
+                "Step 4/4: Enter a <b>Referral Code</b> if you have one, or tap <b>No Referral Code</b>:",
+                reply_markup=kb,
+                parse_mode="HTML",
+            )
     await callback.answer()
 
 
@@ -406,12 +460,24 @@ async def msg_reg_college_manual(message: Message, state: FSMContext) -> None:
         matches = await search_colleges(session, college_raw, limit=1)
         college_id = matches[0].id if matches else None
     await state.update_data(college_name_raw=college_raw, college_id=college_id)
-    await state.set_state(RegistrationStates.course)
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[[InlineKeyboardButton(text=c, callback_data=f"regcrs:{c}")] for c in COURSES]
-        + [[InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")]]
-    )
-    await message.answer("Step 4/9: Select your <b>Course / Program</b>:", reply_markup=kb, parse_mode="HTML")
+    data = await state.get_data()
+    if data.get("referral_code_used"):
+        await state.set_state(RegistrationStates.confirm)
+        text, kb = _build_confirm_summary(data)
+        await message.answer(text, reply_markup=kb, parse_mode="HTML")
+    else:
+        await state.set_state(RegistrationStates.referral_code)
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(text="No Referral Code (Continue)", callback_data="reg:skip_ref")],
+                [InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")],
+            ]
+        )
+        await message.answer(
+            "Step 4/4: Enter a <b>Referral Code</b> if you have one, or tap <b>No Referral Code</b>:",
+            reply_markup=kb,
+            parse_mode="HTML",
+        )
 
 
 async def _prompt_course_picker(callback: CallbackQuery, state: FSMContext) -> None:
@@ -579,36 +645,7 @@ def _build_confirm_summary(data: dict) -> tuple[str, InlineKeyboardMarkup]:
     return summary, kb
 
 
-@router.message(RegistrationStates.email)
-async def msg_email(message: Message, state: FSMContext) -> None:
-    email = (message.text or "").strip()
-    if "@" not in email or "." not in email:
-        await message.answer("Please enter a valid email address.", reply_markup=cancel_kb())
-        return
-    await state.update_data(email=email)
-    data = await state.get_data()
-    pre_ref = data.get("referral_code_used")
-    if pre_ref:
-        summary, kb = _build_confirm_summary(data)
-        await state.set_state(RegistrationStates.confirm)
-        await message.answer(summary, reply_markup=kb, parse_mode="HTML")
-        return
-
-    kb = InlineKeyboardMarkup(
-        inline_keyboard=[
-            [InlineKeyboardButton(text="Skip (No Referral Code)", callback_data="regref:skip")],
-            [InlineKeyboardButton(text="Cancel", callback_data="reg:cancel")],
-        ]
-    )
-    await state.set_state(RegistrationStates.referral_code)
-    await message.answer(
-        "Step 9/10 (Optional): If someone referred you, enter their <b>Referral Code</b> (e.g. <code>DN12AB34CD</code>), or tap <b>Skip</b>:",
-        reply_markup=kb,
-        parse_mode="HTML",
-    )
-
-
-@router.callback_query(RegistrationStates.referral_code, F.data == "regref:skip")
+@router.callback_query(RegistrationStates.referral_code, F.data.in_({"regref:skip", "reg:skip_ref"}))
 async def cb_ref_skip(callback: CallbackQuery, state: FSMContext) -> None:
     await state.update_data(referral_code_used=None)
     data = await state.get_data()

@@ -6,6 +6,7 @@ referrals, communities, opportunities, and sync data to the private GitHub repo.
 import asyncio
 import json
 import sys
+import threading
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -77,7 +78,7 @@ async def fetch_overview() -> dict:
 
         all_users = (
             await session.execute(
-                select(User).where(User.deleted_at.is_(None)).order_by(User.created_at.desc()).limit(250)
+                select(User).where(User.deleted_at.is_(None)).order_by(User.created_at.desc()).limit(2000)
             )
         ).scalars().all()
         user_map = {u.id: u for u in all_users}
@@ -449,6 +450,11 @@ async def handle_mutation(action: str, payload: dict) -> dict:
             )
             return {"ok": True, "message": f"Referral marked {payload['decision']}"}
 
+        if action == "push_db_state":
+            from scripts.gh_runner import push_db_to_state_branch
+            ok = push_db_to_state_branch("Local Admin manual DB push [skip ci]")
+            return {"ok": ok, "message": "Pushed live DB to private db-state repo!" if ok else "Failed to push DB."}
+
         if action == "sync_github":
             sync = GitHubDataSync()
             if not sync.is_configured:
@@ -527,6 +533,14 @@ async def handle_mutation(action: str, payload: dict) -> dict:
     return {"ok": False, "message": "Unknown action"}
 
 
+_bg_loop = asyncio.new_event_loop()
+threading.Thread(target=_bg_loop.run_forever, daemon=True).start()
+
+
+def _run_async(coro):
+    return asyncio.run_coroutine_threadsafe(coro, _bg_loop).result(timeout=60)
+
+
 class LocalAdminHandler(BaseHTTPRequestHandler):
     def _send_json(self, code: int, data: dict) -> None:
         raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -537,10 +551,17 @@ class LocalAdminHandler(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def do_GET(self) -> None:
-        path = urlparse(self.path).path
+        parsed = urlparse(self.path)
+        path = parsed.path
         if path == "/api/overview":
-            data = asyncio.run(fetch_overview())
-            self._send_json(200, data)
+            try:
+                if "sync=1" in (parsed.query or ""):
+                    from scripts.gh_runner import pull_db_from_state_branch
+                    pull_db_from_state_branch()
+                data = _run_async(fetch_overview())
+                self._send_json(200, data)
+            except Exception as exc:
+                self._send_json(500, {"error": str(exc)})
             return
         if path in ("/", "/index.html"):
             html = HTML_PATH.read_bytes()
@@ -558,7 +579,7 @@ class LocalAdminHandler(BaseHTTPRequestHandler):
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length).decode("utf-8"))
             try:
-                res = asyncio.run(handle_mutation(body.get("action", ""), body.get("payload", {})))
+                res = _run_async(handle_mutation(body.get("action", ""), body.get("payload", {})))
                 self._send_json(200, res)
             except Exception as exc:
                 self._send_json(400, {"ok": False, "message": str(exc)})

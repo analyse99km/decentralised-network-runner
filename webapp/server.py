@@ -148,9 +148,12 @@ async def handle_me(request: web.Request) -> web.Response:
                     "id": user.id,
                     "member_id": user.member_id,
                     "full_name": user.full_name,
+                    "age": user.age or "",
+                    "email": user.email or "",
                     "college": college.official_name if college else user.college_name_raw,
                     "location": f"{user.city}, {user.state}, {user.country}",
                     "course": user.course,
+                    "academic_year": user.academic_year or "",
                     "department": user.preferred_department,
                     "role": user.role,
                     "referral_code": dash["referral_code"],
@@ -336,12 +339,19 @@ async def handle_register(request: web.Request) -> web.Response:
         existing = await get_user_by_telegram_id(session, tg_id)
         if existing:
             return web.json_response({"ok": True, "member_id": existing.member_id})
+        full_name = str(body.get("full_name", "")).strip()
+        email = str(body.get("email", "")).strip()
+        if len(full_name) < 2:
+            return web.json_response({"ok": False, "error": "Full Name is mandatory (at least 2 characters)."}, status=400)
+        if "@" not in email or "." not in email.split("@")[-1]:
+            return web.json_response({"ok": False, "error": "A valid Email Address is mandatory."}, status=400)
+
         in_college = bool(body.get("in_college", True))
         college = None
         if in_college and body.get("college_id"):
             college = (await session.execute(select(College).where(College.id == body["college_id"]))).scalar_one_or_none()
         if in_college and not college:
-            return web.json_response({"ok": False, "error": "Please select a valid college from search (or choose Not in College)."}, status=400)
+            return web.json_response({"ok": False, "error": "Please select your college (or choose Not in College)."}, status=400)
         try:
             skills = [s.strip() for s in str(body.get("skills", "General")).split(",") if s.strip()]
             grad_yr = int(body["graduation_year"]) if str(body.get("graduation_year", "")).isdigit() else None
@@ -349,20 +359,20 @@ async def handle_register(request: web.Request) -> web.Response:
                 session,
                 telegram_user_id=tg_id,
                 telegram_username=body.get("telegram_username") or None,
-                full_name=str(body.get("full_name", "")).strip(),
+                full_name=full_name,
                 age=int(body["age"]) if str(body.get("age", "")).isdigit() else None,
                 college_id=college.id if college else None,
                 college_name_raw=college.official_name if college else "Independent / Alumni",
-                city=college.city if college else (str(body.get("city", "")).strip() or "Global"),
-                state=college.state if college else (str(body.get("city", "")).strip() or "Global"),
+                city=college.city if college else (str(body.get("city", "")).strip() or str(body.get("country", "")).strip() or "Global"),
+                state=college.state if college else (str(body.get("city", "")).strip() or str(body.get("country", "")).strip() or "Global"),
                 country=college.country if college else (str(body.get("country", "")).strip() or "India"),
-                course=str(body.get("course", "")).strip() or "Independent",
+                course=str(body.get("course", "")).strip() or "Pending Profile",
                 admission_year=None,
                 graduation_year=grad_yr,
-                academic_year=str(body.get("academic_year", "")).strip() or (f"Graduated {grad_yr}" if grad_yr else "Independent"),
+                academic_year=str(body.get("academic_year", "")).strip() or (f"Graduated {grad_yr}" if grad_yr else ""),
                 preferred_department=str(body.get("department", "")).strip() or "Campus Management",
-                skills=skills or ["Leadership"],
-                email=str(body.get("email", "")).strip() or None,
+                skills=skills or ["General"],
+                email=email,
                 referral_code_used=str(body.get("referral_code", "")).strip().upper() or None,
                 consented=True,
             )
@@ -380,12 +390,16 @@ async def handle_profile_update(request: web.Request) -> web.Response:
         user = await get_user_by_telegram_id(session, tg_id)
         if not user:
             return web.json_response({"ok": False, "error": "Not registered."}, status=404)
+        if body.get("age") and str(body["age"]).isdigit():
+            user.age = int(body["age"])
         if body.get("course"):
             user.course = str(body["course"]).strip()
         if body.get("academic_year"):
             user.academic_year = str(body["academic_year"]).strip()
         if body.get("department"):
             user.preferred_department = str(body["department"]).strip()
+        if body.get("email") and "@" in str(body["email"]):
+            user.email = str(body["email"]).strip()
         await session.commit()
         return web.json_response({"ok": True, "message": "Profile updated."})
 

@@ -261,37 +261,55 @@
         API_BASE = '';
         return API_BASE;
       }
-      const urls = [
-        'https://raw.githubusercontent.com/pocomon9/decentralised-network-bot/main/docs/backend.json?t=' + Date.now(),
-        './backend.json?t=' + Date.now(),
-      ];
-      for (const u of urls) {
+      const fetchJsonWithTimeout = async (url, isGhApi=false) => {
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
         try {
-          const r = await fetch(u, { cache: 'no-store' });
-          if (r.ok) {
-            const j = await r.json();
-            if (j.url && j.url.startsWith('https://')) {
-              API_BASE = j.url.replace(/\/+$/, '');
-              return API_BASE;
-            }
-          }
-        } catch {}
+          const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          const j = await r.json();
+          const cfg = isGhApi && j.content ? JSON.parse(atob(j.content.replace(/\n/g, ''))) : j;
+          if (cfg.url && cfg.url.startsWith('https://')) return cfg.url.replace(/\/+$/, '');
+          throw new Error('Empty URL');
+        } finally {
+          clearTimeout(tid);
+        }
+      };
+      try {
+        API_BASE = await Promise.any([
+          fetchJsonWithTimeout('https://api.github.com/repos/pocomon9/decentralised-network-bot/contents/docs/backend.json?t=' + Date.now(), true),
+          fetchJsonWithTimeout('./backend.json?t=' + Date.now(), false),
+          fetchJsonWithTimeout('https://raw.githubusercontent.com/pocomon9/decentralised-network-bot/main/docs/backend.json?t=' + Date.now(), false),
+        ]);
+        return API_BASE;
+      } catch {
+        throw new Error('Live server is rotating. Retrying...');
       }
-      throw new Error('Live server is rotating. Please retry in a few seconds.');
     }
 
-    async function api(path, method='GET', body=null) {
-      const base = await resolveBackend();
-      const sep = path.includes('?') ? '&' : '?';
-      const url = base + path + (QS_TG ? `${sep}tg_id=${encodeURIComponent(QS_TG)}` : '');
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': getInitData() },
-        body: body ? JSON.stringify(body) : null,
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
-      return data;
+    async function api(path, method='GET', body=null, retries=2) {
+      let lastErr = null;
+      for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+          const base = await resolveBackend();
+          const sep = path.includes('?') ? '&' : '?';
+          const url = base + path + (QS_TG ? `${sep}tg_id=${encodeURIComponent(QS_TG)}` : '');
+          const res = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': getInitData() },
+            body: body ? JSON.stringify(body) : null,
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+          return data;
+        } catch (err) {
+          lastErr = err;
+          if (method !== 'GET' || attempt === retries || (err.message && err.message.includes('(40'))) throw err;
+          API_BASE = '';
+          await new Promise(r => setTimeout(r, 800));
+        }
+      }
+      throw lastErr;
     }
 
     async function load() {
@@ -303,37 +321,27 @@
           document.getElementById('member_badge').textContent = 'Join Baylight';
           document.getElementById('view_network').innerHTML = `
             <div class="card">
-              <div class="card-hdr"><h3 class="card-title">Join Baylight — Decentralised Network</h3><span class="pill accent">Open for All</span></div>
-              <p class="muted" style="margin-top:0;">Open for college students, graduates &amp; independent builders. Complete your profile to unlock Your Network, Hackathons &amp; Opportunities.</p>
-              <label>Full Name</label><input id="r_name" placeholder="Your full name" />
-              <label>Age</label><input id="r_age" type="number" placeholder="e.g. 20" />
-              <label>Are you currently in college?</label>
+              <div class="card-hdr"><h3 class="card-title">Join Baylight — Quick Registration</h3><span class="pill accent">Open for All</span></div>
+              <p class="muted" style="margin-top:0;">Quick 30-second signup. You can complete optional profile details anytime later.</p>
+              <label>Full Name *</label><input id="r_name" placeholder="Your full name (mandatory)" />
+              <label>Email Address *</label><input id="r_email" type="email" placeholder="you@example.com (mandatory)" />
+              <label>Are you currently in college? *</label>
               <select id="r_in_col" onchange="toggleCollegeFields()">
                 <option value="yes">Yes, I am in College</option>
                 <option value="no">No, Graduated / Working / Other</option>
               </select>
               <div id="reg_col_box">
-                <label>Search &amp; Select College</label><input id="r_col_q" placeholder="Type 2+ chars to search college..." oninput="searchRegCollege()" />
+                <label>Search &amp; Select College *</label><input id="r_col_q" placeholder="Type 2+ chars to search college..." oninput="searchRegCollege()" />
                 <select id="r_col_id"><option value="">Search college above first...</option></select>
-                <label>Academic Year</label><input id="r_year" placeholder="e.g. 2nd Year" />
               </div>
               <div id="reg_noncol_box" style="display:none;">
-                <label>City</label><input id="r_city" placeholder="e.g. Mumbai" />
-                <label>Country</label><input id="r_country" value="India" placeholder="e.g. India" />
-                <label>Graduation Completion Year (or 0 if N/A)</label><input id="r_grad_yr" type="number" placeholder="e.g. 2024" />
+                <label>Country</label>
+                <select id="r_country"><option>India</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Germany</option><option>Singapore</option><option>Australia</option><option>UAE</option><option>Other</option></select>
+                <label>Graduation Completion Year</label>
+                <select id="r_grad_yr"><option value="2025">2025</option><option value="2024">2024</option><option value="2023">2023</option><option value="2022">2022</option><option value="2021">2021</option><option value="2020">2020 or earlier</option><option value="">Not Applicable</option></select>
               </div>
-              <label>Course / Program</label>
-              <select id="r_course_sel" onchange="toggleCustomCourse()">
-                <option>B.Tech / B.E.</option><option>BCA / MCA</option><option>B.Sc / M.Sc</option>
-                <option>BBA / MBA</option><option>B.Com / B.A.</option><option value="OTHER">Other (Write Course Name)</option>
-              </select>
-              <input id="r_course_custom" style="display:none;" placeholder="Write your course / field name..." />
-              <label>Preferred Department</label>
-              <select id="r_dept"><option>Campus Management</option><option>Technical</option><option>Media</option><option>Operations</option><option>Outreach</option></select>
-              <label>Skills (comma separated)</label><input id="r_skills" placeholder="Python, Design, Leadership" />
-              <label>Email</label><input id="r_email" type="email" placeholder="you@example.com" />
               <label>Referral Code (Optional)</label><input id="r_ref" placeholder="DN..." />
-              <button class="primary" onclick="submitRegistration()">Complete Registration</button>
+              <button class="primary" onclick="submitRegistration()">Create Account</button>
             </div>`;
           return;
         }
@@ -362,7 +370,7 @@
         el.innerHTML = pend + `
           <div class="card">
             <div class="card-hdr"><h3 class="card-title">Network Governance</h3><span class="pill accent">Guidelines</span></div>
-            <p class="muted" style="margin:0;">• <b>One User, One Community:</b> Each member belongs to one community at a time.<br>• <b>Open Campus Creation:</b> Anyone can form a community; multiple communities per campus are allowed.<br>• <b>15-Day Growth Policy:</b> Communities ≥ 15 days old with fewer than 30 members are eliminated and members merge into another community.</p>
+            <p class="muted" style="margin:0;">• <b>One User, One Community:</b> Each member belongs to one community at a time.<br>• <b>15-Day Growth Policy:</b> Communities ≥ 15 days old with fewer than 30 members are eliminated and members merge into another community.</p>
           </div>
           <div class="card">
             <div class="card-hdr"><h3 class="card-title">Join Existing Community</h3><span class="pill">Unique ID</span></div>
@@ -483,19 +491,17 @@
                 <button class="sec sm" onclick="enterHackathonCode()">Submit ID</button>
               </div>
             </div>
-            ${h.is_community_member ? `
-              <div style="padding-top:10px;border-top:1px solid var(--border);">
-                ${my
-                  ? `<div class="row" style="justify-content:space-between;margin-bottom:8px;"><span>Your ID: <span class="code-btn" onclick="copyText('${my.hackathon_code}','Copied ${my.hackathon_code}')">${my.hackathon_code} • Copy</span></span><span class="pill accent">${my.score} entered</span></div>`
-                  : `<button class="primary" style="margin-bottom:8px;" onclick="participateHackathon()">Participate &amp; Get Unique Hackathon ID</button>`}
-                <label>Your Giftcard Website URL</label>
-                <div class="row">
-                  <input id="hack_site_url" value="${my?.website_url || ''}" placeholder="https://username.github.io/giftcard" style="margin:0;" />
-                  <button class="primary sm" onclick="participateHackathon()">Save URL</button>
-                </div>
-                ${my ? `<details style="margin-top:10px;"><summary class="muted" style="cursor:pointer;font-weight:700;color:var(--text);">👥 People Who Entered Your ID (${my.score})</summary>${votersHtml}</details>` : ''}
+            <div style="padding-top:10px;border-top:1px solid var(--border);">
+              ${my
+                ? `<div class="row" style="justify-content:space-between;margin-bottom:8px;"><span>Your ID: <span class="code-btn" onclick="copyText('${my.hackathon_code}','Copied ${my.hackathon_code}')">${my.hackathon_code} • Copy</span></span><span class="pill accent">${my.score} entered</span></div>`
+                : `<button class="primary" style="margin-bottom:8px;" onclick="participateHackathon()">Participate &amp; Get Unique Event ID</button>`}
+              <label>Your Giftcard Website URL</label>
+              <div class="row">
+                <input id="hack_site_url" value="${my?.website_url || ''}" placeholder="https://username.github.io/giftcard" style="margin:0;" />
+                <button class="primary sm" onclick="participateHackathon()">Save URL</button>
               </div>
-            ` : ''}
+              ${my ? `<details style="margin-top:10px;"><summary class="muted" style="cursor:pointer;font-weight:700;color:var(--text);">👥 People Who Entered Your ID (${my.score})</summary>${votersHtml}</details>` : ''}
+            </div>
             <details style="margin-top:12px;">
               <summary class="muted" style="cursor:pointer;font-weight:700;color:var(--text);">📋 Hackathon 1 Guidelines (AI &amp; Vibe Coding Allowed!)</summary>
               <div class="muted" style="margin-top:8px;line-height:1.55;">
@@ -555,7 +561,7 @@
         </div>
         <div class="card">
           <div class="card-hdr"><h3 class="card-title">Network Standards &amp; Governance</h3><span class="pill">Rules</span></div>
-          <p class="muted" style="margin:0;">• <b>One User, One Community:</b> Focused commitment to one chapter at a time.<br>• <b>Open Creation:</b> Anyone can start a community — multiple communities per campus are welcome.<br>• <b>15-Day / 30-Member Standard:</b> Communities that are 15+ days old with fewer than 30 active members are dismissed so members combine into stronger chapters.</p>
+          <p class="muted" style="margin:0;">• <b>One User, One Community:</b> Focused commitment to one chapter at a time.<br>• <b>15-Day / 30-Member Standard:</b> Communities that are 15+ days old with fewer than 30 active members are dismissed so members combine into stronger chapters.</p>
         </div>`;
     }
 
@@ -573,12 +579,27 @@
             <div class="meta-box"><div class="meta-lbl">Institution</div><div class="meta-val">${u.college}</div></div>
             <div class="meta-box"><div class="meta-lbl">Location</div><div class="meta-val">${u.location}</div></div>
           </div>
-          <details style="margin-top:8px;">
-            <summary class="muted" style="cursor:pointer;font-weight:600;color:var(--accent);">Edit Course / Department</summary>
+          <details style="margin-top:10px;">
+            <summary class="muted" style="cursor:pointer;font-weight:700;color:var(--accent);">Complete / Edit Your Profile</summary>
             <div style="margin-top:10px;">
-              <input id="ep_course" value="${u.course}" placeholder="Course" />
-              <input id="ep_dept" value="${u.department}" placeholder="Department" />
-              <button class="sec" onclick="saveProfileEdit()">Save Profile</button>
+              <label>Age</label><input id="ep_age" type="number" value="${u.age || ''}" placeholder="e.g. 20" />
+              <label>Course / Program</label>
+              <select id="ep_course_sel" onchange="document.getElementById('ep_course_custom').style.display=(this.value==='OTHER'?'block':'none')">
+                <option value="${u.course}">${u.course || 'Select Course'}</option>
+                <option>B.Tech / B.E.</option><option>BCA / MCA</option><option>B.Sc / M.Sc</option>
+                <option>BBA / MBA</option><option>B.Com / B.A.</option><option value="OTHER">Other (Write Course Name)</option>
+              </select>
+              <input id="ep_course_custom" style="display:none;" placeholder="Write your course name..." />
+              <label>Academic Year</label><input id="ep_year" value="${u.academic_year || ''}" placeholder="e.g. 2nd Year" />
+              <label>Department</label>
+              <select id="ep_dept">
+                <option ${u.department==='Campus Management'?'selected':''}>Campus Management</option>
+                <option ${u.department==='Technical'?'selected':''}>Technical</option>
+                <option ${u.department==='Media'?'selected':''}>Media</option>
+                <option ${u.department==='Operations'?'selected':''}>Operations</option>
+                <option ${u.department==='Outreach'?'selected':''}>Outreach</option>
+              </select>
+              <button class="primary" onclick="saveProfileEdit()">Save Profile</button>
             </div>
           </details>
         </div>
@@ -594,8 +615,7 @@
         </div>
         <div class="card">
           <div class="card-hdr"><h3 class="card-title">Help, Support &amp; Safety</h3><span class="pill">Confidential</span></div>
-          <p class="muted" style="margin-top:0;">• 1 User = 1 Community • Multiple communities per campus allowed • Communities ≥ 15 days old with &lt; 30 members are dismissed to combine.</p>
-          <button class="sec" style="margin-bottom:10px;" onclick="openExternal('https://t.me/BayLight_Manager_2025')">Contact Help &amp; Support (@BayLight_Manager_2025)</button>
+          <p class="muted" style="margin-top:0;">• 1 User = 1 Community • Communities ≥ 15 days old with &lt; 30 members are dismissed to combine.</p>
           <select id="s_cat"><option>Harassment / Misconduct</option><option>Spam / Scam</option><option>Community Dispute</option><option>Other Safety Concern</option></select>
           <textarea id="s_desc" placeholder="Describe your concern confidentially..."></textarea>
           <button class="danger" onclick="submitSafetyReport()">Submit Safety Report</button>
@@ -623,28 +643,16 @@
       document.getElementById('reg_col_box').style.display = inCol ? 'block' : 'none';
       document.getElementById('reg_noncol_box').style.display = inCol ? 'none' : 'block';
     }
-    function toggleCustomCourse() {
-      const isOther = document.getElementById('r_course_sel').value === 'OTHER';
-      document.getElementById('r_course_custom').style.display = isOther ? 'block' : 'none';
-    }
     async function submitRegistration() {
       try {
         const inCol = document.getElementById('r_in_col').value === 'yes';
-        const cSel = document.getElementById('r_course_sel').value;
-        const courseVal = cSel === 'OTHER' ? document.getElementById('r_course_custom').value : cSel;
         const r = await api('/api/register', 'POST', {
           full_name: document.getElementById('r_name').value,
-          age: document.getElementById('r_age').value,
+          email: document.getElementById('r_email').value,
           in_college: inCol,
           college_id: inCol ? document.getElementById('r_col_id').value : '',
-          academic_year: inCol ? document.getElementById('r_year').value : '',
-          city: !inCol ? document.getElementById('r_city').value : '',
           country: !inCol ? document.getElementById('r_country').value : '',
           graduation_year: !inCol ? document.getElementById('r_grad_yr').value : '',
-          course: courseVal,
-          department: document.getElementById('r_dept').value,
-          skills: document.getElementById('r_skills').value,
-          email: document.getElementById('r_email').value,
           referral_code: document.getElementById('r_ref').value,
         });
         haptic('medium'); toast(r.message); load();
@@ -654,7 +662,17 @@
       try { const r = await api('/api/network/dismiss', 'POST', { membership_id: memId }); haptic('medium'); toast(r.message); load(); } catch (e) { toast(e.message, true); }
     }
     async function saveProfileEdit() {
-      try { const r = await api('/api/profile/update', 'POST', { course: document.getElementById('ep_course').value, department: document.getElementById('ep_dept').value }); toast(r.message); load(); } catch (e) { toast(e.message, true); }
+      try {
+        const cSel = document.getElementById('ep_course_sel').value;
+        const courseVal = cSel === 'OTHER' ? document.getElementById('ep_course_custom').value : cSel;
+        const r = await api('/api/profile/update', 'POST', {
+          age: document.getElementById('ep_age').value,
+          course: courseVal,
+          academic_year: document.getElementById('ep_year').value,
+          department: document.getElementById('ep_dept').value,
+        });
+        toast(r.message); load();
+      } catch (e) { toast(e.message, true); }
     }
     async function registerOpp(id) {
       try { const r = await api('/api/opportunities/register', 'POST', { opportunity_id: id }); haptic('medium'); toast(r.message); } catch (e) { toast(e.message, true); }

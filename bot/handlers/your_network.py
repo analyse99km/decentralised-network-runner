@@ -78,7 +78,6 @@ async def cb_your_network(callback: CallbackQuery, state: FSMContext) -> None:
             "🌐 <b>Your Network</b>\n\n"
             "Rules:\n"
             "• <b>1 User = 1 Community:</b> You can belong to one community at a time.\n"
-            "• <b>Open Creation:</b> Anyone can create a community (multiple communities per campus allowed).\n"
             f"• <b>15-Day Rule:</b> Communities ≥ {ELIMINATION_AGE_DAYS} days old with &lt; {ELIMINATION_MIN_MEMBERS} members "
             "are eliminated and members must combine with another community.\n"
             f"{pending_line}\n"
@@ -241,7 +240,6 @@ async def cb_create_start(callback: CallbackQuery, state: FSMContext) -> None:
     if callback.message:
         await callback.message.edit_text(
             "🚀 <b>Create Your Community</b>\n\n"
-            "Anyone can form a community (even multiple communities on the same campus).\n"
             f"Remember: communities must reach <b>{ELIMINATION_MIN_MEMBERS}+ members within {ELIMINATION_AGE_DAYS} days</b>.\n\n"
             "Enter your <b>Community Name</b>:",
             reply_markup=InlineKeyboardMarkup(

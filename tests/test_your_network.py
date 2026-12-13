@@ -198,9 +198,9 @@ async def test_hackathon_community_only_and_unique_id_entries(net_session):
     leader = await _user(net_session, 9502, "Leader", c1)
     member = await _user(net_session, 9503, "Member", c1)
 
-    # Non-community member cannot participate or enter ID
-    with pytest.raises(ValueError, match="Community Members"):
-        await participate_in_hackathon(net_session, user=outsider)
+    # Any registered user (even not in a community!) can participate in Hackathon!
+    outsider_part = await participate_in_hackathon(net_session, user=outsider, website_url="https://outsider.github.io/xmas")
+    assert outsider_part.hackathon_code.startswith("BL-EVT-")
 
     comm = await create_community_in_network(
         net_session, user=leader, college=c1, name="Winter Builders", description="Build", platform="Telegram", invite_link=""

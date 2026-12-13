@@ -79,37 +79,17 @@ async def _render_hackathon1_menu(tg_id: int) -> tuple[str, InlineKeyboardMarkup
             f"🎄 <b>Hackathon 1: {HACKATHON_TITLE}</b>\n"
             f"📅 <b>Winner Decided:</b> {HACKATHON_1_DEADLINE}\n"
             f"🔗 <b>Direct Link:</b> <code>{direct_link}</code>\n\n"
-            "• You can <b>Enter Someone's Hackathon ID</b> &amp; view <b>Hackathon Rewards</b> right now without registering!\n"
-            "• To <b>Participate</b> and get your own Unique Hackathon ID, register via <b>Join Network</b> and join a community in <b>Your Network</b>."
+            "• You can <b>Enter Someone's Event ID</b> &amp; view <b>Hackathon Rewards</b> right now without registering!\n"
+            "• To <b>Participate</b> and get your own Unique Event ID, register via <b>Join Network</b>."
         )
         kb = InlineKeyboardMarkup(
             inline_keyboard=[
-                [InlineKeyboardButton(text="Enter Someone's Hackathon ID", callback_data="hack:enter_id")],
+                [InlineKeyboardButton(text="Enter Someone's Event ID", callback_data="hack:enter_id")],
                 [
                     InlineKeyboardButton(text="Hackathon Guidelines", callback_data="hack:guidelines"),
                     InlineKeyboardButton(text="Hackathon Rewards", callback_data="hack:rewards"),
                 ],
                 [InlineKeyboardButton(text="Join Network (To Participate)", callback_data="menu:join_network")],
-                [InlineKeyboardButton(text="Back to Hackathons", callback_data="menu:hackathon")],
-            ]
-        )
-        return text, kb
-
-    if not ov["is_community_member"]:
-        text = (
-            f"🎄 <b>Hackathon 1: {HACKATHON_TITLE}</b>\n"
-            f"📅 <b>Winner Decided:</b> {HACKATHON_1_DEADLINE}\n\n"
-            "• Anyone registered can <b>Enter Someone's Hackathon ID</b> right now.\n"
-            "• To <b>Participate</b> and get your own Unique Event ID, join or create a community in <b>Your Network</b> first!\n"
-        )
-        kb = InlineKeyboardMarkup(
-            inline_keyboard=[
-                [InlineKeyboardButton(text="Enter Someone's Hackathon ID", callback_data="hack:enter_id")],
-                [
-                    InlineKeyboardButton(text="Hackathon Guidelines", callback_data="hack:guidelines"),
-                    InlineKeyboardButton(text="Hackathon Rewards", callback_data="hack:rewards"),
-                ],
-                [InlineKeyboardButton(text="Open Your Network (To Participate)", callback_data="menu:your_network")],
                 [InlineKeyboardButton(text="Back to Hackathons", callback_data="menu:hackathon")],
             ]
         )

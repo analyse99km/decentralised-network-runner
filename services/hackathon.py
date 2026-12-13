@@ -116,30 +116,27 @@ async def participate_in_hackathon(
     user: User,
     website_url: str = "",
 ) -> HackathonParticipant:
-    """Register or update a community member's Hackathon participation & giftcard website URL."""
+    """Register or update any registered user's Hackathon participation & giftcard website URL."""
     active = await get_user_active_membership(session, user.id)
-    if not active:
-        raise ValueError(
-            "Only active Community Members can participate in the Hackathon! "
-            "Join or create a community in Your Network first."
-        )
-    _, comm = active
+    comm_id = active[1].id if active else None
     part = await get_hackathon_participant(session, user.id)
     clean_url = website_url.strip()
     if clean_url and not clean_url.startswith(("http://", "https://")):
         clean_url = "https://" + clean_url
 
     if part:
+        if comm_id and not part.community_id:
+            part.community_id = comm_id
         if clean_url:
             part.website_url = clean_url
-            await session.commit()
-            await session.refresh(part)
+        await session.commit()
+        await session.refresh(part)
         return part
 
     code = await generate_unique_hackathon_code(session)
     part = HackathonParticipant(
         user_id=user.id,
-        community_id=comm.id,
+        community_id=comm_id,
         hackathon_code=code,
         website_url=clean_url,
         score=0,
@@ -227,7 +224,7 @@ async def get_hackathon_overview(session: AsyncSession, user: Optional[User] = N
         await session.execute(
             select(HackathonParticipant, User, Community)
             .join(User, User.id == HackathonParticipant.user_id)
-            .join(Community, Community.id == HackathonParticipant.community_id)
+            .outerjoin(Community, Community.id == HackathonParticipant.community_id)
             .order_by(HackathonParticipant.score.desc(), HackathonParticipant.created_at.asc())
             .limit(15)
         )
@@ -238,7 +235,7 @@ async def get_hackathon_overview(session: AsyncSession, user: Optional[User] = N
             "id": p.id,
             "hackathon_code": p.hackathon_code,
             "name": u.full_name,
-            "community_name": c.name,
+            "community_name": c.name if c else "Independent",
             "website_url": p.website_url,
             "score": p.score,
         }

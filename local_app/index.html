@@ -37,8 +37,9 @@
   <div class="grid" id="stats"></div>
 
   <div class="bar">
-    <button onclick="loadData()">Refresh All</button>
+    <button onclick="loadData(true)">Refresh Live DB</button>
     <button class="sec" onclick="doAction('run_15day_elimination', {})">Run 15-Day (&lt;30 Members) Elimination Check</button>
+    <button class="sec" onclick="doAction('push_db_state', {})">Push Live DB to Cloud (db-state)</button>
     <button class="sec" onclick="doAction('sync_github', {})">Sync Snapshot to Private GitHub Repo</button>
     <button class="sec" onclick="doAction('ping_logtst', {message: 'Master Super Admin Console heartbeat OK'})">Send @Logtst_bot Ping</button>
   </div>
@@ -354,8 +355,8 @@
         </tr>`).join(''));
     }
 
-    async function loadData() {
-      const res = await fetch('/api/overview');
+    async function loadData(syncRemote = false) {
+      const res = await fetch(syncRemote ? '/api/overview?sync=1' : '/api/overview');
       const d = await res.json();
       cachedColleges = d.colleges || [];
       cachedApps = d.applications || [];
