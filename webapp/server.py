@@ -36,7 +36,7 @@ from services.network import (
     request_join_community_by_code,
     review_join_request,
 )
-from services.poster import generate_referral_poster_bytes
+from services.poster import generate_referral_poster_bytes, get_clean_poster_bytes
 from services.referrals import get_referral_dashboard
 from services.registration import get_user_by_telegram_id, register_student
 
@@ -460,11 +460,17 @@ async def handle_referral_poster(request: web.Request) -> web.Response:
         if not user:
             return web.json_response({"ok": False, "error": "Not registered."}, status=404)
         dash = await get_referral_dashboard(session, user)
-    img = generate_referral_poster_bytes(dash["referral_link"], dash["referral_code"])
+    mode = (request.query.get("mode") or "qr").strip().lower()
+    if mode == "clean":
+        img = get_clean_poster_bytes()
+        fname = f"decentralised_poster_{dash['referral_code']}.jpg"
+    else:
+        img = generate_referral_poster_bytes(dash["referral_link"], dash["referral_code"])
+        fname = f"decentralised_qr_{dash['referral_code']}.jpg"
     return web.Response(
         body=img,
         content_type="image/jpeg",
-        headers={"Content-Disposition": f'attachment; filename="decentralised_qr_{dash["referral_code"]}.jpg"'},
+        headers={"Content-Disposition": f'attachment; filename="{fname}"'},
     )
 
 

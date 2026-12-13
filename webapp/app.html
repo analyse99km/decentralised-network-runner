@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Baylight — Decentralised Network</title>
-  <script src="https://telegram.org/js/telegram-web-app.js" async></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
     :root {
       --bg: #f8fafc;
@@ -261,25 +261,28 @@
         API_BASE = '';
         return API_BASE;
       }
-      const fetchJsonWithTimeout = async (url, isGhApi=false) => {
+      const fetchVerified = async (url, isGhApi=false) => {
         const ctrl = new AbortController();
-        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const tid = setTimeout(() => ctrl.abort(), 4500);
         try {
           const r = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const j = await r.json();
           const cfg = isGhApi && j.content ? JSON.parse(atob(j.content.replace(/\n/g, ''))) : j;
-          if (cfg.url && cfg.url.startsWith('https://')) return cfg.url.replace(/\/+$/, '');
-          throw new Error('Empty URL');
+          const base = (cfg.url || '').replace(/\/+$/, '');
+          if (!base.startsWith('https://')) throw new Error('Empty URL');
+          const hr = await fetch(base + '/health', { cache: 'no-store', signal: ctrl.signal });
+          if (!hr.ok) throw new Error('Health ' + hr.status);
+          return base;
         } finally {
           clearTimeout(tid);
         }
       };
       try {
         API_BASE = await Promise.any([
-          fetchJsonWithTimeout('https://api.github.com/repos/pocomon9/decentralised-network-bot/contents/docs/backend.json?t=' + Date.now(), true),
-          fetchJsonWithTimeout('./backend.json?t=' + Date.now(), false),
-          fetchJsonWithTimeout('https://raw.githubusercontent.com/pocomon9/decentralised-network-bot/main/docs/backend.json?t=' + Date.now(), false),
+          fetchVerified('./backend.json?t=' + Date.now(), false),
+          fetchVerified('https://api.github.com/repos/pocomon9/decentralised-network-bot/contents/docs/backend.json?t=' + Date.now(), true),
+          fetchVerified('https://raw.githubusercontent.com/pocomon9/decentralised-network-bot/main/docs/backend.json?t=' + Date.now(), false),
         ]);
         return API_BASE;
       } catch {
@@ -287,10 +290,11 @@
       }
     }
 
-    async function api(path, method='GET', body=null, retries=2) {
+    async function api(path, method='GET', body=null, retries=3) {
       let lastErr = null;
       for (let attempt = 0; attempt <= retries; attempt++) {
         try {
+          if (!QS_TG && !getInitData()) await waitForTelegramInit();
           const base = await resolveBackend();
           const sep = path.includes('?') ? '&' : '?';
           const url = base + path + (QS_TG ? `${sep}tg_id=${encodeURIComponent(QS_TG)}` : '');
@@ -304,9 +308,12 @@
           return data;
         } catch (err) {
           lastErr = err;
-          if (method !== 'GET' || attempt === retries || (err.message && err.message.includes('(40'))) throw err;
-          API_BASE = '';
-          await new Promise(r => setTimeout(r, 800));
+          const is401 = err.message && err.message.includes('(401)');
+          if (attempt === retries) throw err;
+          if (!is401 && method !== 'GET') throw err;
+          if (err.message && !is401 && err.message.includes('(40')) throw err;
+          if (!is401) API_BASE = '';
+          await new Promise(r => setTimeout(r, is401 ? 350 : 900));
         }
       }
       throw lastErr;
@@ -569,6 +576,8 @@
       const pct = Math.min(100, Math.round((u.ref_colleges / 3) * 100));
       const waMsg = `Hey! We're building *Decentralised Network* — the biggest connection with the biggest decentralised network of student communities, earning opportunities, hackathons & bounties!\n\nJoin here: ${u.referral_link}\nReferral Code: ${u.referral_code}`;
       const waUrl = `https://wa.me/?text=${encodeURIComponent(waMsg)}`;
+      window.__waUrl = waUrl;
+      window.__waMsg = waMsg;
       const tgUrl = `https://t.me/share/url?url=${encodeURIComponent(u.referral_link)}&text=${encodeURIComponent('Join Decentralised Network! ' + u.referral_link)}`;
       document.getElementById('view_profile').innerHTML = `
         <div class="card">
@@ -608,10 +617,13 @@
           <div class="progress-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
           <div class="muted" style="margin-bottom:10px;"><b>${u.ref_colleges} / 3</b> distinct colleges • ${u.ref_total} total referrals</div>
           <div class="row">
-            <button class="primary" onclick="openExternal('${waUrl}')">Share Message on WhatsApp</button>
+            <button class="primary" onclick="openWhatsApp()">Share Message on WhatsApp</button>
             <button class="sec" onclick="openExternal('${tgUrl}')">Telegram Share</button>
           </div>
-          <button class="sec" style="margin-top:8px;" onclick="downloadPoster()">Download Referral Poster + QR</button>
+          <div class="row" style="margin-top:8px;">
+            <button class="sec" onclick="downloadPoster('qr')">Download Poster + QR</button>
+            <button class="sec" onclick="downloadPoster('clean')">Download Poster Only</button>
+          </div>
         </div>
         <div class="card">
           <div class="card-hdr"><h3 class="card-title">Help, Support &amp; Safety</h3><span class="pill">Confidential</span></div>
@@ -680,29 +692,19 @@
     async function submitSafetyReport() {
       try { const r = await api('/api/safety/report', 'POST', { category: document.getElementById('s_cat').value, description: document.getElementById('s_desc').value }); document.getElementById('s_desc').value=''; toast(r.message); } catch (e) { toast(e.message, true); }
     }
-    async function downloadPoster() {
+    async function downloadPoster(mode='qr') {
       try {
         const base = await resolveBackend();
         const sep = QS_TG ? `&tg_id=${encodeURIComponent(QS_TG)}` : '';
-        openExternal(`${base}/api/referral-poster?initData=${encodeURIComponent(getInitData())}${sep}`);
+        const url = `${base}/api/referral-poster?mode=${encodeURIComponent(mode)}&initData=${encodeURIComponent(getInitData())}${sep}`;
+        openExternal(url);
       } catch (e) { toast(e.message, true); }
     }
-    async function shareWhatsApp(waUrl, waMsg) {
-      try {
-        const base = await resolveBackend();
-        const sep = QS_TG ? `&tg_id=${encodeURIComponent(QS_TG)}` : '';
-        const posterUrl = `${base}/api/referral-poster?initData=${encodeURIComponent(getInitData())}${sep}`;
-        if (navigator.share && navigator.canShare) {
-          const resp = await fetch(posterUrl);
-          const blob = await resp.blob();
-          const file = new File([blob], 'decentralised_network_poster.jpg', { type: 'image/jpeg' });
-          if (navigator.canShare({ files: [file] })) {
-            await navigator.share({ files: [file], title: 'Decentralised Network', text: waMsg });
-            return;
-          }
-        }
-      } catch {}
-      openExternal(waUrl);
+    function openWhatsApp() {
+      const url = window.__waUrl || '';
+      if (!url) return;
+      try { navigator.clipboard?.writeText(window.__waMsg || ''); } catch {}
+      openExternal(url);
     }
     async function participateHackathon() {
       try {
