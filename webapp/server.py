@@ -21,6 +21,7 @@ from services.hackathon import (
     participate_in_hackathon,
     submit_hackathon_code_entry,
 )
+from services.master_admin import fetch_overview, handle_mutation, master_admin_token
 from services.network import (
     DEFAULT_ROLES,
     LEADER_PERMISSIONS,
@@ -86,7 +87,7 @@ async def cors_middleware(request: web.Request, handler):
         except Exception as exc:
             resp = web.json_response({"ok": False, "error": f"{type(exc).__name__}: {exc}"}, status=500)
     resp.headers["Access-Control-Allow-Origin"] = "*"
-    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Telegram-Init-Data"
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, X-Telegram-Init-Data, X-Master-Admin-Token"
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     return resp
 
@@ -528,6 +529,32 @@ async def handle_network_dismiss(request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "message": "Member removed from community."})
 
 
+def _is_master_admin(request: web.Request) -> bool:
+    settings = get_settings()
+    expected = master_admin_token(settings.bot_token)
+    provided = request.headers.get("X-Master-Admin-Token", "")
+    return bool(expected and provided and hmac.compare_digest(provided, expected))
+
+
+async def handle_master_admin_overview(request: web.Request) -> web.Response:
+    if not _is_master_admin(request):
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+    data = await fetch_overview()
+    data["live_source"] = "github_runner"
+    return web.json_response(data)
+
+
+async def handle_master_admin_action(request: web.Request) -> web.Response:
+    if not _is_master_admin(request):
+        return web.json_response({"ok": False, "error": "Forbidden"}, status=403)
+    body = await request.json()
+    try:
+        res = await handle_mutation(body.get("action", ""), body.get("payload", {}))
+        return web.json_response(res)
+    except Exception as exc:
+        return web.json_response({"ok": False, "message": str(exc)}, status=400)
+
+
 def create_webapp() -> web.Application:
     app = web.Application(middlewares=[cors_middleware])
     app.router.add_get("/", handle_app_page)
@@ -549,6 +576,8 @@ def create_webapp() -> web.Application:
     app.router.add_post("/api/network/dismiss", handle_network_dismiss)
     app.router.add_post("/api/network/leave", handle_network_leave)
     app.router.add_get("/api/colleges", handle_colleges)
+    app.router.add_get("/api/master-admin/overview", handle_master_admin_overview)
+    app.router.add_post("/api/master-admin/action", handle_master_admin_action)
     return app
 
 

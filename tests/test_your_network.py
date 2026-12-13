@@ -235,3 +235,53 @@ async def test_hackathon_community_only_and_unique_id_entries(net_session):
     assert len(ov["my_participation"]["voters"]) == 1
     assert ov["my_participation"]["voters"][0]["name"] == "Unregistered Friend"
     assert ov["hackathon_2"]["status"] == "STARTING SOON"
+
+
+@pytest.mark.asyncio
+async def test_master_admin_api_auth_and_remove_member(tmp_path, monkeypatch):
+    from aiohttp.test_utils import TestClient, TestServer
+    import database.connection as db_conn
+    from config.settings import get_settings
+    from services.master_admin import master_admin_token
+    from webapp.server import create_webapp
+
+    monkeypatch.setenv("DATABASE_URL", f"sqlite+aiosqlite:///{tmp_path / 'ma.db'}")
+    monkeypatch.setenv("BOT_TOKEN", "123456:TEST_TOKEN")
+    monkeypatch.setenv("SUPER_ADMIN_IDS", "2111223577")
+    get_settings.cache_clear()
+    db_conn._async_engine = None
+    db_conn._session_factory = None
+
+    await db_conn.init_db()
+    async with db_conn.get_db_session() as s:
+        c = await _college(s, "Master Admin Tech")
+        u = await _user(s, 9123999, "Temp User", c)
+        uid = u.id
+
+    tok = master_admin_token("123456:TEST_TOKEN")
+    async with TestClient(TestServer(create_webapp())) as client:
+        unauth = await client.get("/api/master-admin/overview")
+        assert unauth.status == 403
+
+        ov_resp = await client.get("/api/master-admin/overview", headers={"X-Master-Admin-Token": tok})
+        assert ov_resp.status == 200
+        ov = await ov_resp.json()
+        assert ov["stats"]["users"] == 1
+
+        rm_resp = await client.post(
+            "/api/master-admin/action",
+            headers={"X-Master-Admin-Token": tok},
+            json={"action": "remove_member", "payload": {"id": uid}},
+        )
+        assert rm_resp.status == 200
+        rm = await rm_resp.json()
+        assert rm["ok"] is True
+
+        ov2 = await (await client.get("/api/master-admin/overview", headers={"X-Master-Admin-Token": tok})).json()
+        assert ov2["stats"]["users"] == 0
+
+    if db_conn._async_engine is not None:
+        await db_conn._async_engine.dispose()
+    db_conn._async_engine = None
+    db_conn._session_factory = None
+    get_settings.cache_clear()
