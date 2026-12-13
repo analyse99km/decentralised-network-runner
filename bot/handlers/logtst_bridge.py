@@ -65,8 +65,8 @@ async def logtst_stats(callback: CallbackQuery) -> None:
         await callback.answer("Unauthorized.", show_alert=True)
         return
     async with get_db_session() as session:
-        users_cnt = (await session.execute(select(func.count(User.id)))).scalar_one()
-        colleges_cnt = (await session.execute(select(func.count(College.id)))).scalar_one()
+        users_cnt = (await session.execute(select(func.count(User.id)).where(User.deleted_at.is_(None)))).scalar_one()
+        colleges_cnt = (await session.execute(select(func.count(College.id)).where(College.deleted_at.is_(None)))).scalar_one()
         branches_cnt = (await session.execute(select(func.count(Branch.id)).where(Branch.is_active.is_(True)))).scalar_one()
         apps_cnt = (await session.execute(select(func.count(Application.id)).where(Application.status == "PENDING_REVIEW"))).scalar_one()
         safety_cnt = (await session.execute(select(func.count(Complaint.id)).where(Complaint.status == "OPEN"))).scalar_one()

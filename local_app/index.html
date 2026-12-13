@@ -43,6 +43,7 @@
     <button class="sec" onclick="doAction('push_db_state', {})">Push Live DB to Cloud (db-state)</button>
     <button class="sec" onclick="doAction('sync_github', {})">Sync Snapshot to Private GitHub Repo</button>
     <button class="sec" onclick="doAction('ping_logtst', {message: 'Master Super Admin Console heartbeat OK'})">Send @Logtst_bot Ping</button>
+    <button class="sec" onclick="document.getElementById('sec_hackathon').scrollIntoView({behavior:'smooth'})">🏆 Jump to Hackathon 1</button>
   </div>
 
   <div class="panel">
@@ -150,8 +151,8 @@
     <table id="colleges_tbl"></table>
   </div>
 
-  <div class="panel">
-    <h3>Current Hackathon (Participants, Giftcard URLs &amp; Scores)</h3>
+  <div class="panel" id="sec_hackathon">
+    <h3>Current Hackathon (Participants, Giftcard URLs, Supporters &amp; Scores)</h3>
     <table id="hack_tbl"></table>
   </div>
 
