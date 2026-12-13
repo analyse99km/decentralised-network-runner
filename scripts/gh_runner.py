@@ -256,11 +256,12 @@ def main() -> int:
     pull_db_from_state_branch()
 
     webapp_proc = subprocess.Popen([sys.executable, "-m", "webapp.server"], cwd=str(ROOT_DIR))
-    cf_proc, _ = start_cloudflare_tunnel(profile_name)
+    cf_proc, cf_url = start_cloudflare_tunnel(profile_name)
     bot_proc = subprocess.Popen([sys.executable, "-m", "bot.main"], cwd=str(ROOT_DIR))
 
     start_ts = time.monotonic()
     last_backup_ts = start_ts
+    last_cf_retry_ts = start_ts
     dispatched_next = False
     handover_stop_ts: float | None = None
 
@@ -277,6 +278,13 @@ def main() -> int:
             if _stop_requested:
                 print("[gh_runner] Stop signal received; terminating services...", flush=True)
                 break
+
+            if (cf_proc is None or cf_proc.poll() is not None or not cf_url) and (now - last_cf_retry_ts >= 15):
+                if cf_proc is not None and cf_proc.poll() is None:
+                    cf_proc.terminate()
+                print("[gh_runner] Restarting Cloudflare tunnel...", flush=True)
+                cf_proc, cf_url = start_cloudflare_tunnel(profile_name)
+                last_cf_retry_ts = now
 
             if not dispatched_next and (now - start_ts >= MAX_RUNTIME_SECONDS):
                 print(f"[gh_runner] Reached 1h rotation limit ({MAX_RUNTIME_SECONDS}s); pre-warming {next_workflow}...", flush=True)
