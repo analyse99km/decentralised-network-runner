@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from aiogram import F, Router
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
@@ -300,21 +301,24 @@ async def cb_hack_participate(callback: CallbackQuery, state: FSMContext) -> Non
     await state.set_state(HackathonStates.waiting_website_url)
     settings = get_settings()
     direct_link = f"https://t.me/{settings.bot_username}?start=hakathon1"
+    text = (
+        f"🚀 <b>You're In Hackathon 1!</b>\n\n"
+        f"🆔 <b>Your Unique Hackathon ID:</b> <code>{part.hackathon_code}</code>\n"
+        f"👥 <b>People Who Entered Your ID:</b> {part.score}\n"
+        f"🔗 <b>Direct Link for Your Website:</b>\n<code>{direct_link}</code>\n\n"
+        "<b>Next Step:</b>\n"
+        "1. Create a Christmas / New Year Giftcard website (on GitHub Pages or anywhere).\n"
+        "2. Put your Unique ID &amp; the direct link above on your giftcard site.\n"
+        "3. Reply below with your <b>Giftcard Website URL</b> to save it:"
+    )
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[[InlineKeyboardButton(text="Back to Hackathon 1", callback_data="hack:1")]]
+    )
     if callback.message:
-        await callback.message.edit_text(
-            f"🚀 <b>You're In Hackathon 1!</b>\n\n"
-            f"🆔 <b>Your Unique Hackathon ID:</b> <code>{part.hackathon_code}</code>\n"
-            f"👥 <b>People Who Entered Your ID:</b> {part.score}\n"
-            f"🔗 <b>Direct Link for Your Website:</b>\n<code>{direct_link}</code>\n\n"
-            "<b>Next Step:</b>\n"
-            "1. Create a Christmas / New Year Giftcard website (on GitHub Pages or anywhere).\n"
-            "2. Put your Unique ID &amp; the direct link above on your giftcard site.\n"
-            "3. Reply below with your <b>Giftcard Website URL</b> to save it:",
-            reply_markup=InlineKeyboardMarkup(
-                inline_keyboard=[[InlineKeyboardButton(text="Back to Hackathon 1", callback_data="hack:1")]]
-            ),
-            parse_mode="HTML",
-        )
+        try:
+            await callback.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+        except TelegramBadRequest:
+            await callback.message.answer(text, reply_markup=kb, parse_mode="HTML")
     await callback.answer()
 
 
