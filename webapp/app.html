@@ -519,17 +519,20 @@
               </div>
             </details>
             <details style="margin-top:12px;">
-              <summary class="muted" style="cursor:pointer;font-weight:700;color:var(--accent);">🏆 View Hackathon Rewards &amp; Perks (2 Tracks)</summary>
+              <summary class="muted" style="cursor:pointer;font-weight:700;color:var(--accent);">🏆 View Hackathon Rewards, Priority &amp; Next Big Opportunity</summary>
               <div class="muted" style="margin-top:8px;line-height:1.55;">
-                <b>🌐 Track 1 — Top Communities (Highest Connections):</b><br>
-                • <b>#1 Community:</b> Community Bounty Prize Pool, Official Partner Spotlight, Sponsored Campus Event Support &amp; Brand Sponsorships.<br>
-                • <b>Top 10 Communities:</b> Verified Chapter Spotlight &amp; Event Grants.<br><br>
-                <b>👤 Track 2 — Top Individual Builders (Highest Connections):</b><br>
-                • <b>1st Place Champion:</b> Bounty Prize Pool, Winner Certificate, Verified Champion Badge, <b>Priority Access to Top Paid Roles</b> &amp; Fast-Track to Regional Leadership.<br>
-                • <b>Top 10 Connectors:</b> <b>Priority Access to Top Paid Tech Roles</b>, Sponsorships, Bounties &amp; Web3/AI Incubation.<br>
-                • <b>Top 100 Builders:</b> Early Access to Paid Roles &amp; Internships, Verified Top 100 Badge &amp; Official Certificate.<br>
-                • <b>Top 1,000 Builders:</b> Verified Digital Credential, Early Invites to Paid Micro-Bounties &amp; Hiring Drops.<br><br>
-                <i>💡 It's all about connections! Early &amp; active community members build stronger Network Reputation — and your connections unlock better opportunities and paid roles.</i>
+                <b>🌐 Track 1 — Top Communities:</b><br>
+                • <b>#1 Winning Community:</b> Community Bounty Prize Pool, Official Partner Spotlight, Sponsored Campus Event Support, Brand Collaborations, <b>Priority Startup Incubation</b> &amp; Inter-Campus Status.<br>
+                • <b>Top 10 Communities:</b> Verified Chapter Spotlight, Campus Event Grants &amp; Official Recognition.<br><br>
+                <b>👤 Track 2 — Top Individual Builders:</b><br>
+                • <b>#1 Grand Network Champion:</b> Individual Bounty Prize, Winner Certificate, Champion Badge, <b>Priority Access to Paid Roles</b>, Global Spotlight &amp; Fast-Track Regional/Central Leadership.<br>
+                • <b>Top 10 Connectors:</b> <b>Priority Access to Paid Tech Roles</b>, Sponsorships, Bounties &amp; Web3/AI Mentorship.<br>
+                • <b>Top 100 Builders:</b> Priority Paid Roles &amp; Internships, Top 100 Badge &amp; Bounty Board Access.<br>
+                • <b>Top 1,000 Builders:</b> Contributor Digital Credential, Early Micro-Bounties &amp; Hiring Drops.<br><br>
+                <b>⚡ Priority to Hackathon 2 (Crypto) &amp; Hackathon 3 (/hakathon27):</b><br>
+                • Hackathon 1 participants &amp; top connectors get <b>priority eligibility</b> for <b>Hackathon 2 (Crypto Edition)</b>, <b>Hackathon 3 Live Build &amp; Coin Launch</b>, and Baylight's paid <b>Marketing Team</b>!<br>
+                • <b>Jan 5:</b> Official Announcement Meeting • <b>Jan 10:</b> Hackathon 1 Winners Announced.<br><br>
+                <i>Subject to verification, eligibility &amp; official terms. No guaranteed earnings or token appreciation promised.</i>
               </div>
             </details>
             ${(h.community_leaderboard && h.community_leaderboard.length) ? `
@@ -545,9 +548,34 @@
           </div>
           ${h.hackathon_2 ? `
           <div class="card">
-            <div class="card-hdr"><h3 class="card-title">💻 Hackathon 2: ${h.hackathon_2.title}</h3><span class="pill warn">${h.hackathon_2.status}</span></div>
+            <div class="card-hdr"><h3 class="card-title">⛓️ Hackathon 2: ${h.hackathon_2.title}</h3><span class="pill warn">${h.hackathon_2.status}</span></div>
             <p class="muted" style="margin:0 0 8px;">${h.hackathon_2.description}</p>
-            <span class="pill">Public Repo: Coming Soon</span>
+            <details>
+              <summary class="muted" style="cursor:pointer;font-weight:700;color:var(--text);">View Crypto Edition Details</summary>
+              <div class="muted" style="margin-top:8px;line-height:1.55;">
+                • <b>Who Can Join:</b> Existing members, community leaders, founders, or nominated creators.<br>
+                • <b>Mini-Network Option:</b> Build 30+ genuine members in 30 days on WhatsApp/Telegram/Discord &amp; verify.<br>
+                • <b>Big Networks:</b> Leaders can nominate multiple creators &amp; earn project coin/token rewards, team bounties &amp; campaign rewards.<br>
+                • <b>Key Dates:</b> Jan 5 Official Announcement Meeting • Jan 10 Hackathon 1 Winners.
+              </div>
+            </details>
+          </div>` : ''}
+          ${h.hackathon_3 ? `
+          <div class="card">
+            <div class="card-hdr"><h3 class="card-title">🚀 Hackathon 3: ${h.hackathon_3.title}</h3><span class="pill warn">${h.hackathon_3.status}</span></div>
+            <p class="muted" style="margin:0 0 8px;">${h.hackathon_3.description}</p>
+            <details>
+              <summary class="muted" style="cursor:pointer;font-weight:700;color:var(--accent);">View Live Build &amp; Coin Launch Plan</summary>
+              <div class="muted" style="margin-top:8px;line-height:1.55;">
+                • <b>1. Live Building &amp; Team Support:</b> Bring your idea &amp; plan — connect with devs, designers &amp; marketers.<br>
+                • <b>2. Create Your Own Coin:</b> Token concept, blockchain selection, deployment, utility &amp; community building.<br>
+                • <b>3. Reward Your Community:</b> Reward contributors, tasks, marketers &amp; influencers with your project coin.<br>
+                • <b>4. Marketing &amp; Management Support:</b> Official announcements, social campaigns, graphics/videos &amp; ops.<br>
+                • <b>5. Marketing Team (Earn):</b> Open to Hackathon 1 participants &amp; verified Baylight network members.<br>
+                • <b>6. No Upfront Payment:</b> Zero upfront Baylight fee — build first, earn first!<br>
+                <i>Command: /hakathon27 • Jan 5 Meeting • Jan 10 Winners. No guaranteed return or token listing promised.</i>
+              </div>
+            </details>
           </div>` : ''}`;
       }
       const oppsHtml = opps.length

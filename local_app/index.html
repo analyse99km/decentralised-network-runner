@@ -412,14 +412,22 @@
 
       const hRows = (d.hackathon && d.hackathon.leaderboard) || [];
       document.getElementById('hack_tbl').innerHTML =
-        '<tr><th>Hackathon ID</th><th>Participant</th><th>Community</th><th>Giftcard Website</th><th>Score</th></tr>' +
-        (hRows.length === 0 ? '<tr><td colspan="5">No hackathon participants yet.</td></tr>' : hRows.map(p => `<tr>
+        '<tr><th>Hackathon ID</th><th>Participant</th><th>Community</th><th>Giftcard Website</th><th>Score</th><th>Supporters (Who Entered Their ID)</th><th>Supported Someone?</th></tr>' +
+        (hRows.length === 0 ? '<tr><td colspan="7">No hackathon participants yet.</td></tr>' : hRows.map(p => {
+          const votersTxt = (p.voters && p.voters.length)
+            ? p.voters.map(v => `${v.name} (${v.member_id})`).join(', ')
+            : '-';
+          const supTxt = p.supported ? `${p.supported.hackathon_code} (${p.supported.owner_name})` : '-';
+          return `<tr>
           <td><code>${p.hackathon_code}</code></td>
-          <td><b>${p.name}</b></td>
+          <td><b>${p.name}</b><br><small>${p.member_id || '-'}</small></td>
           <td>${p.community_name}</td>
           <td>${p.website_url ? '<a href="'+p.website_url+'" target="_blank">'+p.website_url+'</a>' : '-'}</td>
           <td><b>${p.score}</b></td>
-        </tr>`).join(''));
+          <td><small>${votersTxt}</small></td>
+          <td><small>${supTxt}</small></td>
+        </tr>`;
+        }).join(''));
 
       document.getElementById('safety_tbl').innerHTML =
         '<tr><th>Date</th><th>Category</th><th>Description</th><th>Status</th><th>Actions</th></tr>' +

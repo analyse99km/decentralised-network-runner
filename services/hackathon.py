@@ -13,8 +13,10 @@ from services.network import get_user_active_membership
 
 HACKATHON_TITLE = "Christmas & New Year Giftcard Networking Hackathon"
 HACKATHON_1_DEADLINE = "January 10, 2027"
-HACKATHON_2_TITLE = "Open-Source Weekend Fest"
+HACKATHON_2_TITLE = "Crypto Edition — Build Network, Nominate Creators & Launch Crypto Projects"
 HACKATHON_2_STATUS = "STARTING SOON"
+HACKATHON_3_TITLE = "Live Build & Launch Your Own Coin (/hakathon27)"
+HACKATHON_3_STATUS = "COMING SOON"
 
 HACKATHON_1_GUIDELINES_TEXT = (
     "📋 <b>Hackathon 1 — Official Guidelines</b>\n\n"
@@ -35,32 +37,56 @@ HACKATHON_1_GUIDELINES_TEXT = (
 )
 
 HACKATHON_REWARDS_TEXT = (
-    "🏆 <b>Current Hackathon Rewards &amp; Perks — It's All About Connections!</b>\n\n"
-    "🌐 <b>TRACK 1: Top Communities (Highest Combined Connections)</b>\n"
+    "🏆 <b>BAYLIGHT — HACKATHONS, REWARDS &amp; THE NEXT BIG OPPORTUNITY</b>\n"
+    "<i>Build Connections. Create Projects. Launch Your Own Coin. Grow Together.</i>\n\n"
+    "🌐 <b>TRACK 1: TOP COMMUNITIES</b>\n"
     "🥇 <b>#1 Winning Community:</b>\n"
-    "• Community Bounty Prize Pool + Official Partner Spotlight across Baylight\n"
-    "• <b>Sponsored Campus Event Support</b> &amp; Brand Collaborations\n"
-    "• Priority Startup Incubation &amp; Inter-Campus Featured Status\n"
-    "🏅 <b>Top 10 Communities:</b> Verified Chapter Spotlight &amp; Event Grants\n\n"
-    "👤 <b>TRACK 2: Top Individual Builders (Highest Personal Connections)</b>\n"
-    "🥇 <b>Grand Network Champion (1st Place):</b>\n"
-    "• Bounty Prize Pool + Official Winner Certificate\n"
-    "• Verified <b>Hackathon Champion</b> Badge on Member Pass\n"
-    "• <b>Priority Access to Top Paid Roles</b> &amp; Featured Global Spotlight\n"
-    "• Direct Fast-Track to Regional Coordinator / Central Leadership\n\n"
-    "🔥 <b>Top 10 Connectors:</b>\n"
-    "• <b>Priority Access to Top Paid Tech Roles</b>, Sponsorships &amp; Bounties\n"
-    "• Exclusive Startup &amp; Web3/AI Incubation Mentorship\n"
-    "• Official Recognition Certificates for LinkedIn &amp; Resume\n\n"
-    "🚀 <b>Top 100 Builders:</b>\n"
-    "• Early Priority Access to Paid Tech Roles &amp; Internships\n"
-    "• Verified <b>Top 100 Builder</b> Badge + Exclusive Bounty Board Access\n"
-    "• Official Certificate of Merit\n\n"
-    "🌟 <b>Top 1,000 Builders:</b>\n"
-    "• Verified <b>Baylight Contributor</b> Digital Credential\n"
-    "• Early-Bird Invites to Paid Micro-Bounties, Workshops &amp; Hiring Drops\n\n"
-    "💡 <i>Remember: It's all about connections! Early &amp; active community members build stronger "
-    "Network Reputation — and your connections unlock better opportunities, paid roles, and leadership.</i>"
+    "• Community Bounty Prize Pool &amp; Official Partner Spotlight\n"
+    "• Sponsored Campus Event Support &amp; Brand Collaborations\n"
+    "• <b>Priority Startup Incubation</b> &amp; Featured Inter-Campus Status\n"
+    "🏅 <b>Top 10 Communities:</b> Verified Chapter Spotlight, Campus Event Grants &amp; Official Recognition\n\n"
+    "👤 <b>TRACK 2: TOP INDIVIDUAL BUILDERS</b>\n"
+    "🥇 <b>#1 Grand Network Champion:</b>\n"
+    "• Individual Bounty Prize + Official Winner Certificate + Champion Badge\n"
+    "• <b>Priority Access to Paid Roles</b>, Global Spotlight &amp; Fast-Track Regional/Central Leadership\n"
+    "🔥 <b>Top 10 Connectors:</b> Priority Paid Tech Roles, Sponsorships, Bounties &amp; Web3/AI Mentorship\n"
+    "🚀 <b>Top 100 Builders:</b> Priority Paid Roles &amp; Internships, Top 100 Badge &amp; Bounty Board Access\n"
+    "🌟 <b>Top 1,000 Builders:</b> Contributor Digital Credential, Early Micro-Bounties &amp; Hiring Drops\n\n"
+    "⚡ <b>PRIORITY FOR HACKATHON 2 (CRYPTO) &amp; HACKATHON 3 (LIVE BUILD):</b>\n"
+    "• Hackathon 1 participants &amp; top connectors get <b>priority eligibility</b> for <b>Hackathon 2 (Crypto Edition)</b>, "
+    "<b>Hackathon 3 Live Building (/hakathon27)</b>, Baylight's paid <b>Marketing Team</b>, and full team/token launch support!\n\n"
+    "📅 <b>Key Dates:</b> Jan 5 Official Announcement Meeting • Jan 10 Hackathon 1 Winners Announced.\n"
+    "<i>Subject to verification, eligibility &amp; official terms. No guaranteed earnings or token appreciation promised.</i>"
+)
+
+HACKATHON_2_TEXT = (
+    "⛓️ <b>HACKATHON 2 — CRYPTO EDITION</b>\n"
+    "Status: <b>STARTING SOON</b>\n\n"
+    "<i>Build Your Network. Nominate Your Creators. Launch Your Own Crypto Project.</i>\n\n"
+    "👥 <b>Who Can Participate:</b>\n"
+    "• Existing network members, campus/community leaders, founders of new networks, or nominated creators.\n\n"
+    "🌱 <b>Don't Have a Network? Create a Mini-Network!</b>\n"
+    "• Build 30+ genuine members within 30 days on WhatsApp, Telegram, or Discord (with member consent) &amp; verify.\n\n"
+    "🏢 <b>Big Networks Can Nominate Multiple Creators:</b>\n"
+    "• Leaders can nominate multiple creators with unique ideas to form independent teams.\n\n"
+    "👑 <b>Network Leaders — Build, Manage &amp; Earn:</b>\n"
+    "• Find creators, coordinate developers/marketers/influencers, and earn project token/coin rewards, team bounties &amp; campaign rewards.\n\n"
+    "📅 <b>Jan 5:</b> Official Announcement Meeting • <b>Jan 10:</b> Hackathon 1 Winners &amp; Transition."
+)
+
+HACKATHON_3_TEXT = (
+    "🚀 <b>HACKATHON 3 (/hakathon27) — COMING SOON!</b>\n"
+    "<i>Your Idea. Your Coin. Your Community. Your Project.</i>\n\n"
+    "🛠️ <b>1. Live Building &amp; Full Team Support:</b> Bring your unique idea &amp; plan — Baylight connects you with developers, designers, marketers &amp; blockchain builders to ship a working prototype.\n"
+    "🪙 <b>2. Create Your Own Coin:</b> Full guidance on token concept, blockchain selection, deployment, utility, reward systems &amp; community building.\n"
+    "🎁 <b>3. Reward Your Community:</b> Use your coin to reward early contributors, tasks, marketers, influencers &amp; community leaders.\n"
+    "📢 <b>4. Marketing &amp; Promotion Support:</b> Official announcements, social campaigns, graphics/videos, influencer collabs &amp; cross-community launches.\n"
+    "💰 <b>5. Marketing Team (Earn Through Contribution):</b> Hackathon 1 participants &amp; verified Baylight network members can join as promoters, creators, editors &amp; managers to earn project coins/bounties.\n"
+    "🤝 <b>6. Full Project Management:</b> Baylight helps coordinate devs, ops, community &amp; growth.\n"
+    "💸 <b>7. No Upfront Payment — Build First, Earn First:</b> Zero upfront Baylight service fee; revenue-share/fees apply only if agreed after launch.\n\n"
+    "📅 <b>Jan 5:</b> Official Announcement Meeting • <b>Jan 10:</b> Hackathon 1 Winners.\n"
+    "<b>YOU BRING THE IDEA. WE HELP YOU BUILD IT.</b>\n"
+    "<i>Subject to verification, eligibility &amp; applicable laws. No token listing or guaranteed return is promised.</i>"
 )
 
 
@@ -226,18 +252,51 @@ async def get_hackathon_overview(session: AsyncSession, user: Optional[User] = N
             .join(User, User.id == HackathonParticipant.user_id)
             .outerjoin(Community, Community.id == HackathonParticipant.community_id)
             .order_by(HackathonParticipant.score.desc(), HackathonParticipant.created_at.asc())
-            .limit(15)
+            .limit(50)
         )
     ).all()
+
+    all_votes_rows = (
+        await session.execute(
+            select(HackathonVote, User)
+            .outerjoin(User, User.id == HackathonVote.voter_user_id)
+            .order_by(HackathonVote.created_at.desc())
+        )
+    ).all()
+
+    part_by_id = {p.id: (p, u) for p, u, _ in rows}
+    voters_by_part: dict[str, list[dict[str, str]]] = {}
+    supported_by_tg: dict[int, dict[str, str]] = {}
+    for hv, vu in all_votes_rows:
+        v_name = vu.full_name if vu else hv.voter_name
+        v_mid = vu.member_id if vu else f"TG-{hv.voter_telegram_id}"
+        voters_by_part.setdefault(hv.participant_id, []).append(
+            {
+                "name": v_name,
+                "member_id": v_mid,
+                "entered_at": hv.created_at.strftime("%Y-%m-%d %H:%M") if hv.created_at else "",
+            }
+        )
+        owner_pair = part_by_id.get(hv.participant_id)
+        if owner_pair:
+            op, ou = owner_pair
+            supported_by_tg[hv.voter_telegram_id] = {
+                "hackathon_code": op.hackathon_code,
+                "owner_name": ou.full_name,
+                "owner_member_id": ou.member_id,
+            }
 
     leaderboard = [
         {
             "id": p.id,
             "hackathon_code": p.hackathon_code,
+            "member_id": u.member_id,
             "name": u.full_name,
             "community_name": c.name if c else "Independent",
             "website_url": p.website_url,
             "score": p.score,
+            "voters": voters_by_part.get(p.id, []),
+            "supported": supported_by_tg.get(u.telegram_user_id),
         }
         for p, u, c in rows
     ]
@@ -262,8 +321,13 @@ async def get_hackathon_overview(session: AsyncSession, user: Optional[User] = N
         "hackathon_2": {
             "title": HACKATHON_2_TITLE,
             "status": HACKATHON_2_STATUS,
-            "description": "Contribute PRs to Baylight's upcoming open-source repo or partner student repos to earn verified Contributor badges and paid bounty eligibility.",
+            "description": "Build Your Network, Nominate Creators & Launch Your Own Crypto Project (30+ members / 30 days mini-network eligible; Jan 5 meeting).",
             "repo_url": "",
+        },
+        "hackathon_3": {
+            "title": HACKATHON_3_TITLE,
+            "status": HACKATHON_3_STATUS,
+            "description": "Live Build & Launch Your Own Coin (/hakathon27): Full team, blockchain/token launch, marketing & project management support with zero upfront fee.",
         },
         "is_community_member": is_member,
         "has_voted": has_voted,

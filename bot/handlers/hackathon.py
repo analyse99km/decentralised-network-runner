@@ -16,7 +16,11 @@ from services.hackathon import (
     HACKATHON_1_DEADLINE,
     HACKATHON_1_GUIDELINES_TEXT,
     HACKATHON_2_STATUS,
+    HACKATHON_2_TEXT,
     HACKATHON_2_TITLE,
+    HACKATHON_3_STATUS,
+    HACKATHON_3_TEXT,
+    HACKATHON_3_TITLE,
     HACKATHON_REWARDS_TEXT,
     HACKATHON_TITLE,
     get_hackathon_overview,
@@ -29,39 +33,48 @@ router = Router(name="hackathon_router")
 
 
 def _render_hackathon2_menu() -> tuple[str, InlineKeyboardMarkup]:
-    text = (
-        f"💻 <b>Hackathon 2: {HACKATHON_2_TITLE}</b>\n"
-        f"Status: <b>{HACKATHON_2_STATUS}</b>\n\n"
-        "Students contribute PRs to Baylight's upcoming open-source repo or partner student repos, "
-        "earning verified <b>Contributor Badges</b> and <b>Paid Bounty Eligibility</b>.\n\n"
-        "🔗 <b>Public Repo:</b> Coming Soon\n\n"
-        "<i>Stay tuned in Your Network &amp; Opportunities for the official kickoff date!</i>"
-    )
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
+            [InlineKeyboardButton(text="See Hackathon 3 (/hakathon27)", callback_data="hack:3")],
             [InlineKeyboardButton(text="Back to Current Hackathons", callback_data="menu:hackathon")],
             [InlineKeyboardButton(text="Back to Main Menu", callback_data="menu:home")],
         ]
     )
-    return text, kb
+    return HACKATHON_2_TEXT, kb
+
+
+def _render_hackathon3_menu() -> tuple[str, InlineKeyboardMarkup]:
+    kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="Join Hackathon 1 for Priority", callback_data="hack:1")],
+            [InlineKeyboardButton(text="Hackathon Rewards & Priority", callback_data="hack:rewards")],
+            [InlineKeyboardButton(text="Back to Current Hackathons", callback_data="menu:hackathon")],
+            [InlineKeyboardButton(text="Back to Main Menu", callback_data="menu:home")],
+        ]
+    )
+    return HACKATHON_3_TEXT, kb
 
 
 async def _render_hackathon_hub(tg_id: int) -> tuple[str, InlineKeyboardMarkup]:
     text = (
-        "🏆 <b>Current Hackathons</b>\n\n"
+        "🏆 <b>Current Hackathons &amp; Opportunities</b>\n\n"
         f"1️⃣ <b>{HACKATHON_TITLE}</b> (<b>LIVE</b>)\n"
         f"• Winner Announced: <b>{HACKATHON_1_DEADLINE}</b>\n"
         "• Command: /hakathon1\n\n"
         f"2️⃣ <b>{HACKATHON_2_TITLE}</b> (<b>{HACKATHON_2_STATUS}</b>)\n"
-        "• Contribute PRs to earn verified Contributor badges &amp; paid bounty eligibility.\n"
+        "• Build your network, nominate creators &amp; launch crypto projects.\n"
         "• Command: /hakathon2\n\n"
+        f"3️⃣ <b>{HACKATHON_3_TITLE}</b> (<b>{HACKATHON_3_STATUS}</b>)\n"
+        "• Live building with full team, coin/token launch, marketing &amp; zero upfront fee!\n"
+        "• Command: /hakathon27 or /hakathon3\n\n"
         "Select a hackathon below:"
     )
     kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text="Hackathon 1: Giftcard Networking (LIVE)", callback_data="hack:1")],
-            [InlineKeyboardButton(text="Hackathon 2: Open-Source Weekend (Soon)", callback_data="hack:2")],
-            [InlineKeyboardButton(text="Hackathon Rewards", callback_data="hack:rewards")],
+            [InlineKeyboardButton(text="Hackathon 2: Crypto Edition (Soon)", callback_data="hack:2")],
+            [InlineKeyboardButton(text="Hackathon 3: Live Build & Coin (/hakathon27)", callback_data="hack:3")],
+            [InlineKeyboardButton(text="Hackathon Rewards & Priority", callback_data="hack:rewards")],
             [InlineKeyboardButton(text="Back to Main Menu", callback_data="menu:home")],
         ]
     )
@@ -153,6 +166,13 @@ async def cmd_hackathon2(message: Message, state: FSMContext) -> None:
     await message.answer(text, reply_markup=kb, parse_mode="HTML")
 
 
+@router.message(Command("hakathon3", "hackathon3", "hakathon27", "hackathon27"))
+async def cmd_hackathon3(message: Message, state: FSMContext) -> None:
+    await state.clear()
+    text, kb = _render_hackathon3_menu()
+    await message.answer(text, reply_markup=kb, parse_mode="HTML")
+
+
 @router.callback_query(F.data == "menu:hackathon")
 async def cb_hackathon_menu(callback: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
@@ -175,6 +195,15 @@ async def cb_hackathon1(callback: CallbackQuery, state: FSMContext) -> None:
 async def cb_hackathon2(callback: CallbackQuery, state: FSMContext) -> None:
     await state.clear()
     text, kb = _render_hackathon2_menu()
+    if callback.message:
+        await callback.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
+    await callback.answer()
+
+
+@router.callback_query(F.data == "hack:3")
+async def cb_hackathon3(callback: CallbackQuery, state: FSMContext) -> None:
+    await state.clear()
+    text, kb = _render_hackathon3_menu()
     if callback.message:
         await callback.message.edit_text(text, reply_markup=kb, parse_mode="HTML")
     await callback.answer()
