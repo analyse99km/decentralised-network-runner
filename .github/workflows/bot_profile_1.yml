@@ -2,9 +2,12 @@ name: Bot Runner - Profile 1
 
 on:
   workflow_dispatch:
-  schedule:
-    # Backup safety-net cron (UTC, 2h staggered)
-    - cron: "0 */2 * * *"
+    inputs:
+      runner_role:
+        description: "Runner role: bot, webapp, or both"
+        required: false
+        default: "bot"
+        type: string
 
 concurrency:
   group: bot-runner-profile-1
@@ -35,9 +38,11 @@ jobs:
           SUPER_ADMIN_IDS: ${{ secrets.SUPER_ADMIN_IDS }}
           NETWORK_MANAGER_URL: ${{ secrets.NETWORK_MANAGER_URL }}
           GH_PAT: ${{ secrets.GH_PAT }}
+          SELF_GH_PAT: ${{ secrets.GH_PAT }}
           GITHUB_DATA_REPO: ${{ secrets.DATA_REPO }}
           PAGES_REPO: "pocomon9/decentralised-network-bot"
           BOT_PROFILE: "profile-1-pocomon9"
+          RUNNER_ROLE: ${{ inputs.runner_role || 'bot' }}
           NEXT_REPO: "sifihub/decentralised-network-runner"
           NEXT_WORKFLOW: "bot_runner.yml"
           NEXT_GH_PAT: ${{ secrets.NEXT_GH_PAT }}

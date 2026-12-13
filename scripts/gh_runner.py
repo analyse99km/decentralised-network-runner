@@ -220,16 +220,30 @@ def update_pages_backend_json(tunnel_url: str, profile_name: str) -> None:
         "User-Agent": "decentralised-bot-runner",
     }
     sha = None
+    existing_urls: list[dict[str, str]] = []
     try:
         with urllib.request.urlopen(urllib.request.Request(api_url, headers=headers), timeout=15) as r:
-            sha = json.loads(r.read().decode()).get("sha")
+            meta = json.loads(r.read().decode())
+            sha = meta.get("sha")
+            old_cfg = json.loads(base64.b64decode(meta["content"]).decode())
+            if isinstance(old_cfg.get("urls"), list):
+                existing_urls = [x for x in old_cfg["urls"] if isinstance(x, dict) and x.get("url")]
     except Exception:
         pass
 
+    now_iso = datetime.now(timezone.utc).isoformat()
+    merged_urls = [{"url": tunnel_url, "profile": profile_name, "updated_at": now_iso}]
+    for item in existing_urls:
+        if item.get("profile") != profile_name and item.get("url") != tunnel_url:
+            merged_urls.append(item)
+            if len(merged_urls) >= 2:
+                break
+
     payload = {
         "url": tunnel_url,
+        "urls": merged_urls,
         "profile": profile_name,
-        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "updated_at": now_iso,
     }
     body: dict[str, object] = {
         "message": f"Update live WebApp tunnel ({profile_name}) [skip ci]",
@@ -282,18 +296,24 @@ def start_cloudflare_tunnel(profile_name: str) -> tuple[subprocess.Popen[str] | 
     return cf_proc, (found_url[0] if found_url else "")
 
 
-def trigger_next_profile(next_workflow: str) -> None:
-    """Trigger the next profile workflow via GitHub Actions workflow_dispatch."""
+def trigger_next_profile(
+    next_workflow: str,
+    *,
+    repo_override: str = "",
+    token_override: str = "",
+    runner_role: str = "bot",
+) -> None:
+    """Trigger a workflow via GitHub Actions workflow_dispatch."""
     if not next_workflow:
         return
-    token = os.environ.get("NEXT_GH_PAT") or os.environ.get("GH_PAT") or os.environ.get("GITHUB_TOKEN", "")
-    repo = os.environ.get("NEXT_REPO") or os.environ.get("GITHUB_REPOSITORY", "pocomon9/decentralised-network-bot")
+    token = token_override or os.environ.get("NEXT_GH_PAT") or os.environ.get("GH_PAT") or os.environ.get("GITHUB_TOKEN", "")
+    repo = repo_override or os.environ.get("NEXT_REPO") or os.environ.get("GITHUB_REPOSITORY", "pocomon9/decentralised-network-bot")
     if not token:
         print("[gh_runner] No GH_PAT/GITHUB_TOKEN available to trigger next profile.", file=sys.stderr, flush=True)
         return
 
     api_url = f"https://api.github.com/repos/{repo}/actions/workflows/{next_workflow}/dispatches"
-    body = json.dumps({"ref": "main"}).encode("utf-8")
+    body = json.dumps({"ref": "main", "inputs": {"runner_role": runner_role}}).encode("utf-8")
     req = urllib.request.Request(
         api_url,
         data=body,
@@ -321,18 +341,31 @@ def trigger_next_profile(next_workflow: str) -> None:
 
 def main() -> int:
     profile_name = os.environ.get("BOT_PROFILE", "profile-1")
+    runner_role = (os.environ.get("RUNNER_ROLE") or "both").strip().lower()
+    if runner_role not in {"bot", "webapp", "both"}:
+        runner_role = "both"
     next_workflow = os.environ.get("NEXT_WORKFLOW", "")
-    print(f"[gh_runner] Starting {profile_name} (max_runtime={MAX_RUNTIME_SECONDS}s, next={next_workflow})", flush=True)
+    self_repo = os.environ.get("GITHUB_REPOSITORY", "pocomon9/decentralised-network-bot")
+    self_workflow = os.environ.get("SELF_WORKFLOW") or ("bot_profile_1.yml" if "pocomon9" in self_repo else "bot_runner.yml")
+    self_pat = os.environ.get("SELF_GH_PAT") or os.environ.get("GH_PAT") or ""
+    print(f"[gh_runner] Starting {profile_name} (role={runner_role}, max_runtime={MAX_RUNTIME_SECONDS}s, next={next_workflow})", flush=True)
 
-    if STARTUP_DELAY_SECONDS > 0:
+    if STARTUP_DELAY_SECONDS > 0 and runner_role in {"bot", "both"}:
         print(f"[gh_runner] Waiting {STARTUP_DELAY_SECONDS}s for previous runner socket cleanup...", flush=True)
         time.sleep(STARTUP_DELAY_SECONDS)
 
     last_state_sha = pull_db_from_state_branch()
 
-    webapp_proc = subprocess.Popen([sys.executable, "-m", "webapp.server"], cwd=str(ROOT_DIR))
-    cf_proc, cf_url = start_cloudflare_tunnel(profile_name)
-    bot_proc = subprocess.Popen([sys.executable, "-m", "bot.main"], cwd=str(ROOT_DIR))
+    webapp_proc = None
+    cf_proc = None
+    cf_url = ""
+    bot_proc = None
+
+    if runner_role in {"webapp", "both"}:
+        webapp_proc = subprocess.Popen([sys.executable, "-m", "webapp.server"], cwd=str(ROOT_DIR))
+        cf_proc, cf_url = start_cloudflare_tunnel(profile_name)
+    if runner_role in {"bot", "both"}:
+        bot_proc = subprocess.Popen([sys.executable, "-m", "bot.main"], cwd=str(ROOT_DIR))
 
     start_ts = time.monotonic()
     last_backup_ts = start_ts
@@ -355,11 +388,18 @@ def main() -> int:
 
     try:
         while True:
-            ret = bot_proc.poll()
-            if ret is not None:
-                print(f"[gh_runner] bot.main exited unexpectedly with code {ret}; restarting in 3s...", flush=True)
-                time.sleep(3)
-                bot_proc = subprocess.Popen([sys.executable, "-m", "bot.main"], cwd=str(ROOT_DIR))
+            if bot_proc is not None:
+                ret = bot_proc.poll()
+                if ret is not None:
+                    print(f"[gh_runner] bot.main exited unexpectedly with code {ret}; restarting in 3s...", flush=True)
+                    time.sleep(3)
+                    bot_proc = subprocess.Popen([sys.executable, "-m", "bot.main"], cwd=str(ROOT_DIR))
+                    continue
+
+            if webapp_proc is not None and webapp_proc.poll() is not None:
+                print("[gh_runner] webapp.server exited unexpectedly; restarting in 2s...", flush=True)
+                time.sleep(2)
+                webapp_proc = subprocess.Popen([sys.executable, "-m", "webapp.server"], cwd=str(ROOT_DIR))
                 continue
 
             now = time.monotonic()
@@ -367,7 +407,7 @@ def main() -> int:
                 print("[gh_runner] Stop signal received; terminating services...", flush=True)
                 break
 
-            if (cf_proc is None or cf_proc.poll() is not None or not cf_url) and (now - last_cf_retry_ts >= 15):
+            if runner_role in {"webapp", "both"} and (cf_proc is None or cf_proc.poll() is not None or not cf_url) and (now - last_cf_retry_ts >= 15):
                 if cf_proc is not None and cf_proc.poll() is None:
                     cf_proc.terminate()
                 print("[gh_runner] Restarting Cloudflare tunnel...", flush=True)
@@ -375,10 +415,19 @@ def main() -> int:
                 last_cf_retry_ts = now
 
             if not dispatched_next and (now - start_ts >= MAX_RUNTIME_SECONDS):
-                print(f"[gh_runner] Reached 1h rotation limit ({MAX_RUNTIME_SECONDS}s); pre-warming {next_workflow}...", flush=True)
+                print(f"[gh_runner] Reached 1h rotation limit ({MAX_RUNTIME_SECONDS}s, role={runner_role}); rotating...", flush=True)
                 _sync_bidirectional(f"Pre-handover DB backup from {profile_name} [skip ci]", True)
-                if next_workflow:
-                    trigger_next_profile(next_workflow)
+                if runner_role == "bot":
+                    if next_workflow:
+                        trigger_next_profile(next_workflow, runner_role="bot")
+                    if self_pat:
+                        trigger_next_profile(self_workflow, repo_override=self_repo, token_override=self_pat, runner_role="webapp")
+                elif runner_role == "webapp":
+                    if self_pat:
+                        trigger_next_profile(self_workflow, repo_override=self_repo, token_override=self_pat, runner_role="webapp")
+                else:
+                    if next_workflow:
+                        trigger_next_profile(next_workflow, runner_role="both")
                 dispatched_next = True
                 handover_stop_ts = time.monotonic() + HANDOVER_OVERLAP_SECONDS
 

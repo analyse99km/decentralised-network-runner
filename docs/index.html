@@ -261,6 +261,19 @@
         API_BASE = '';
         return API_BASE;
       }
+      const checkHealth = async (base) => {
+        const clean = (base || '').replace(/\/+$/, '');
+        if (!clean.startsWith('https://')) throw new Error('Empty URL');
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
+        try {
+          const hr = await fetch(clean + '/health', { cache: 'no-store', signal: ctrl.signal });
+          if (!hr.ok) throw new Error('Health ' + hr.status);
+          return clean;
+        } finally {
+          clearTimeout(tid);
+        }
+      };
       const fetchVerified = async (url, isGhApi=false) => {
         const ctrl = new AbortController();
         const tid = setTimeout(() => ctrl.abort(), 4500);
@@ -269,11 +282,11 @@
           if (!r.ok) throw new Error('HTTP ' + r.status);
           const j = await r.json();
           const cfg = isGhApi && j.content ? JSON.parse(atob(j.content.replace(/\n/g, ''))) : j;
-          const base = (cfg.url || '').replace(/\/+$/, '');
-          if (!base.startsWith('https://')) throw new Error('Empty URL');
-          const hr = await fetch(base + '/health', { cache: 'no-store', signal: ctrl.signal });
-          if (!hr.ok) throw new Error('Health ' + hr.status);
-          return base;
+          const candidates = [];
+          if (Array.isArray(cfg.urls)) cfg.urls.forEach(u => { if (u?.url) candidates.push(u.url); });
+          if (cfg.url && !candidates.includes(cfg.url)) candidates.push(cfg.url);
+          if (!candidates.length) throw new Error('Empty URL');
+          return await Promise.any(candidates.map(checkHealth));
         } finally {
           clearTimeout(tid);
         }
